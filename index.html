@@ -5,10 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Inkchime: draw lines, hear music</title>
     <meta name="description" content="Draw on the canvas and a playhead plays your lines. Height is pitch, thickness is volume, colour is the instrument." />
-    <meta name="theme-color" content="#101217" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#f6f2ea" media="(prefers-color-scheme: light)" />
     <link rel="canonical" href="https://inkchime.brightloopapps.com/" />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Inkchime" />
     <meta property="og:url" content="https://inkchime.brightloopapps.com/" />
     <meta property="og:title" content="Inkchime" />
     <meta property="og:description" content="Draw lines, hear music. Share your song as a link." />
@@ -18,14 +17,26 @@
     <meta property="og:image:alt" content="Inkchime: draw lines, hear music. Coloured lines on a paper grid." />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f6f2ea" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#101217" media="(prefers-color-scheme: dark)" />
   </head>
   <body>
-    <header class="top">
+    <header class="bl-nav top">
       <h1 class="brand">
-        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 21c4-12 8-12 12-3s8 9 12-7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" /><circle cx="16" cy="18" r="2.6" fill="currentColor" /></svg>
-        Inkchime
+        <!-- The name, not a link home: this is the home page, and reloading it would drop the song you're drawing. -->
+        <span class="bl-nav__mark">
+          <svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M4 21c4-12 8-12 12-3s8 9 12-7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" /><circle cx="16" cy="18" r="2.6" fill="currentColor" /></svg>
+          Inkchime
+        </span>
       </h1>
       <p class="tagline">Draw lines, hear music</p>
+      <nav class="bl-nav__links" aria-label="BrightLoop Lab">
+        <ul>
+          <li><a href="https://lab.brightloopapps.com/">BrightLoop Lab</a></li>
+          <li><a href="https://github.com/MuteMuty/inkchime">Source</a></li>
+        </ul>
+      </nav>
     </header>
 
     <main class="stage">
@@ -107,8 +118,11 @@
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-    <footer class="foot">
-      <p>Made by <a href="https://github.com/MuteMuty">Erik Pahor</a> at <a href="https://lab.brightloopapps.com">BrightLoop Lab</a>. <a href="https://github.com/MuteMuty/inkchime">Source</a> <a href="https://lab.brightloopapps.com/privacy">Privacy</a></p>
+    <footer class="bl-footer foot">
+      <div class="bl-wrap">
+        <p>Made by <a href="https://github.com/MuteMuty">Erik Pahor</a> at <a href="https://lab.brightloopapps.com/">BrightLoop Lab</a>.</p>
+        <nav aria-label="Links"><a href="https://github.com/MuteMuty/inkchime">Source</a> <a href="https://lab.brightloopapps.com/privacy">Privacy</a></nav>
+      </div>
     </footer>
 
     <script type="module" src="/src/main.ts"></script>

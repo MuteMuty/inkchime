@@ -1,3 +1,7 @@
+// The design system's parts (bl-nav, bl-footer) and Inkchime's theme, from the vendored copy, then
+// Inkchime's own styles. Nothing under _bl/ is edited by hand: it's synced from the design repo.
+import "./_bl/bl.css";
+import "./_bl/theme.css";
 import "./style.css";
 import { BPM_DEFAULT, BPM_MAX, BPM_MIN, COLS, GRID, ROWS, canAddStroke, SIZE_DEFAULT, VOICE_COUNT, VOICE_NAMES, type Note, type Song, type Stroke } from "./core/model.ts";
 import { History } from "./core/history.ts";

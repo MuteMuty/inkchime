@@ -22,6 +22,8 @@ import { gunzipSync } from "node:zlib";
 import assert from "node:assert/strict";
 
 const base = process.argv[2];
+/** The nav's links to the Lab and the source (bl-nav__links): the Tab stops before the canvas where they show (from 761px wide). */
+const navLinks = (page) => page.evaluate(() => [...document.querySelectorAll(".bl-nav a")].filter((a) => a.checkVisibility()).length);
 if (!base) {
   console.error("usage: node tests/playtest.ts <baseUrl>");
   process.exit(2);
@@ -284,7 +286,7 @@ async function session(browser, name, viewport, colorScheme, phone) {
     assert.equal(await page.locator("input[name=voice]").count() >= 3, true, "need at least 3 colours");
     const names = await page.locator(".voice .name").allInnerTexts();
     assert.ok(new Set(names).size === names.length && names.length >= 3, "each colour should name a different instrument");
-    assert.match(await page.locator("footer").innerText(), /^Made by Erik Pahor at BrightLoop Lab\. Source Privacy$/);
+    assert.match((await page.locator("footer").innerText()).replace(/\s+/g, " "), /^Made by Erik Pahor at BrightLoop Lab\. Source Privacy$/);
     await noInvite(page, "on a normal visit");
   });
   await noHorizontalOverflow(page, name, "empty");
@@ -293,6 +295,7 @@ async function session(browser, name, viewport, colorScheme, phone) {
   // Keyboard: Tab reaches the canvas and every control, in order, each with a visible focus ring.
   await check(`${name} tab order`, async () => {
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    for (let i = await navLinks(page); i > 0; i--) await page.keyboard.press("Tab");
     const seen = [];
     for (let i = 0; i < 9; i++) {
       await page.keyboard.press("Tab");
@@ -1238,8 +1241,8 @@ async function keyboardDraw(browser, name, viewport, colorScheme) {
 
   await check(`${name} canvas is a keyboard target`, async () => {
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-    await tabs(1);
-    assert.equal(await focused(), "canvas-wrap", "the first Tab should reach the canvas");
+    await tabs(1 + (await navLinks(page)));
+    assert.equal(await focused(), "canvas-wrap", "the first Tab after the nav's links should reach the canvas");
     const ring = await wrap.evaluate((el) => {
       const cs = getComputedStyle(el);
       return { visible: el.matches(":focus-visible"), style: cs.outlineStyle, width: parseFloat(cs.outlineWidth), color: cs.outlineColor };
@@ -1380,7 +1383,7 @@ async function keyboardDraw(browser, name, viewport, colorScheme) {
       await check(`${name} a placed note ends the invite`, async () => {
         assert.ok(await inviteShown(opened.page), "no invite on a shared link");
         await opened.page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-        await opened.page.keyboard.press("Tab");
+        for (let i = await navLinks(opened.page); i >= 0; i--) await opened.page.keyboard.press("Tab");
         await opened.page.keyboard.press("Enter");
         await inviteGone(opened.page, "placing a note with Enter");
         assert.equal((await hook.song(opened.page)).strokes.length, 2);
@@ -1826,7 +1829,7 @@ async function footerPrivacy(browser) {
             text: link.textContent,
             before: lab?.textContent,
             last: link === link.parentElement.lastElementChild,
-            line: link.parentElement.textContent.replace(/\s+/g, " ").trim(),
+            line: link.closest(".foot").textContent.replace(/\s+/g, " ").trim(),
             hit: document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === link,
             inside: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && r.width > 0,
             same: style(link) === style(lab),

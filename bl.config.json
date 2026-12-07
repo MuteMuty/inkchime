@@ -1,0 +1,9 @@
+{
+  "siteType": "lab-project",
+  "theme": "inkchime",
+  "publicDir": "dist",
+  "blDir": "src/_bl",
+  "cssGlobs": ["src/**/*.css"],
+  "siteOrigin": "https://inkchime.brightloopapps.com",
+  "allowOrigins": []
+}

@@ -1,0 +1,95 @@
+{
+  "breza": {
+    "name": "Breza",
+    "oneLiner": "Breza is a private quit vaping app for iPhone and Android.",
+    "statusLine": "On Google Play. Coming soon to the App Store.",
+    "kind": "app",
+    "platforms": ["iphone", "android"],
+    "theme": "breza",
+    "glow": "#e07a55",
+    "page": "https://breza-app.com/",
+    "stores": {
+      "appStore": { "status": "coming-soon", "badge": "app-store" },
+      "googlePlay": { "id": "com.brightloopapps.breza", "status": "live" }
+    }
+  },
+  "dockpup": {
+    "name": "Dockpup",
+    "oneLiner": "Dockpup is a pixel dog that lives in your Mac's Dock.",
+    "short": "A pixel dog that lives in your Mac's Dock.",
+    "statusLine": "Coming soon to the Mac App Store.",
+    "kind": "app",
+    "platforms": ["mac"],
+    "theme": "studio",
+    "glow": "#f39a3d",
+    "page": "https://brightloopapps.com/dockpup/",
+    "stores": {
+      "appStore": { "id": "6839643850", "status": "coming-soon", "badge": "mac-app-store" }
+    }
+  },
+  "burrowlight": {
+    "name": "Burrowlight",
+    "oneLiner": "Burrowlight is a calm idle game: a small burrow that lives above your Mac's Dock.",
+    "short": "A small burrow that lives above your Mac's Dock.",
+    "statusLine": "Coming soon to the Mac App Store.",
+    "kind": "app",
+    "platforms": ["mac"],
+    "theme": "studio",
+    "glow": "#6b6fd6",
+    "page": "https://brightloopapps.com/burrowlight/",
+    "stores": {
+      "appStore": { "id": "6840173555", "status": "coming-soon", "badge": "mac-app-store" }
+    }
+  },
+  "shrinkling": {
+    "name": "Shrinkling",
+    "oneLiner": "Shrinkling makes room on your iPhone with smaller, checked copies of your photos and videos.",
+    "short": "Keep your photos and videos, in less space.",
+    "statusLine": "Coming soon to the App Store.",
+    "kind": "app",
+    "platforms": ["iphone"],
+    "theme": "studio",
+    "glow": "#2bb39a",
+    "page": "https://brightloopapps.com/shrinkling/",
+    "stores": {
+      "appStore": { "id": "6842158704", "status": "coming-soon", "badge": "app-store" }
+    }
+  },
+  "lab": {
+    "name": "BrightLoop Lab",
+    "oneLiner": "BrightLoop Lab: small, original things to play with.",
+    "statusLine": "Live at lab.brightloopapps.com",
+    "kind": "site",
+    "platforms": ["web"],
+    "theme": "lab",
+    "glow": "#ffb38a",
+    "page": "https://lab.brightloopapps.com/"
+  },
+  "afterstep": {
+    "name": "Afterstep",
+    "oneLiner": "A daily puzzle where your past self holds the doors.",
+    "statusLine": "Live at afterstep.brightloopapps.com",
+    "kind": "lab-project",
+    "platforms": ["web"],
+    "theme": "afterstep",
+    "page": "https://afterstep.brightloopapps.com/"
+  },
+  "inkchime": {
+    "name": "Inkchime",
+    "oneLiner": "Draw lines, hear music.",
+    "statusLine": "Live at inkchime.brightloopapps.com",
+    "kind": "lab-project",
+    "platforms": ["web"],
+    "theme": "inkchime",
+    "page": "https://inkchime.brightloopapps.com/"
+  },
+  "sayfold": {
+    "name": "Sayfold",
+    "oneLiner": "Say an idea, get it as text, send it to your repo.",
+    "statusLine": "Live at sayfold.brightloopapps.com",
+    "kind": "lab-project",
+    "platforms": ["web"],
+    "theme": "sayfold",
+    "page": "https://sayfold.brightloopapps.com/"
+  }
+}

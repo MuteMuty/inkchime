@@ -8,7 +8,7 @@
     "build": "npm run build",
     "serve": "npx vite preview --port {port} --strictPort",
     "playtest": "node tests/playtest.ts",
-    "deploy": "npx wrangler deploy"
+    "deploy": "npm run check && npx wrangler deploy"
   },
   "smoke": ["/"]
 }

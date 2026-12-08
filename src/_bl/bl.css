@@ -100,6 +100,8 @@ button { cursor: pointer; }
   --radius-icon-hero: 1.25rem;
   --radius-icon-hero-phone: 1.0625rem;
   --radius-shot: 1.375rem;
+  --radius-field: 0.625rem;
+  --radius-notice: 0.375rem;
   --size-icon: 1.5rem;
   --size-mark: 1.625rem;
   --size-control: 3rem;
@@ -147,6 +149,11 @@ button { cursor: pointer; }
   --size-contact-glow-height: 35rem;
   --size-contact-glow-sink: 20rem;
   --size-underline-bold: 2px;
+  --size-nav-item: 2rem;
+  --size-nav-dot: 0.25rem;
+  --size-facts-label: 3.5rem;
+  --size-textarea: 7rem;
+  --size-field-select: 8rem;
   --page: 73.75rem;
   --gutter: clamp(1.25rem, 5vw, 4.5rem);
   --section: clamp(7rem, 13vw, 12.5rem);
@@ -171,6 +178,8 @@ button { cursor: pointer; }
   --frame-mac-notch-corner: 8px;
   --frame-shot-drop: 3em 6em -1.5em;
   --frame-unlit: 0.5;
+  --frame-unlit-light: 0.8;
+  --frame-side-dim-light: 0.95;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --dur-fast: 200ms;
   --dur-light: 1.4s;
@@ -182,6 +191,14 @@ button { cursor: pointer; }
   --badge-h-min: 40px;
   --focus-width: 2px;
   --focus-offset: 4px;
+  --c-x-black: #000000;
+  --c-x-white: #ffffff;
+  --c-x-bezel: #050506;
+  --c-x-titanium-hi: #8a8b90;
+  --c-x-titanium: #3a3b40;
+  --c-x-titanium-deep: #232427;
+  --c-x-titanium-low: #2c2d31;
+  --c-x-titanium-rim: #6a6b70;
 }
 
 @media (max-width: 720px) {
@@ -246,8 +263,11 @@ button { cursor: pointer; }
  * px value (--space-10 … --space-32) so a part can take the reference's exact gap.
  */
 
+/* The html background is the far end of the page: the paper, or a theme's
+   page-end (--c-x-page-end, the lab's dusk) where the page fades into a
+   gradient, so overscroll and short pages show no seam under it. */
 html {
-  background: var(--c-paper);
+  background: var(--c-x-page-end, var(--c-paper));
   color: var(--c-ink);
 }
 
@@ -443,6 +463,9 @@ hr {
   color: var(--c-ink-3);
   font-size: var(--text-small);
 }
+
+/* A two-column facts list on the list side starts level with the title. */
+.bl-block > .bl-facts--grid { margin-top: 0; }
 
 @media (max-width: 900px) {
   .bl-block { grid-template-columns: minmax(0, 1fr); }
@@ -758,6 +781,8 @@ hr {
  *   .bl-facts--prices   the values are prices: ink, tabular figures
  *   .bl-facts--grid     two columns of label and sentence (one column on phones):
  *                       each <dt> a small heading, each <dd> a sentence under it
+ *   .bl-facts--log      the values are sentences (a dated log): each <dt> a short
+ *                       label such as a date, each <dd> read from the left beside it
  *   .bl-facts__note     a <span> inside a --grid <dt>, such as "Dockpup Plus":
  *                       small tertiary text after the label, never a pill or a dot
  */
@@ -790,6 +815,18 @@ hr {
   color: var(--c-ink);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
+}
+
+/* A short label, then a sentence read from the left. */
+.bl-facts--log > div { justify-content: flex-start; }
+.bl-facts--log dt {
+  flex: none;
+  min-width: var(--size-facts-label);
+}
+.bl-facts--log dd {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
 }
 
 /* Two columns of label and sentence. */
@@ -891,6 +928,99 @@ hr {
 }
 }
 
+/* css/components/field.css */
+@layer bl.components {
+/* bl-field: a form's fields: a label, a text box (input, textarea or select)
+ * and the row that holds controls beside each other, with the one bl-button.
+ * The focus ring is the page's (base.css :focus-visible).
+ *
+ *   .bl-field            the <form> (or a <div> in it): its children stack
+ *   .bl-field__label     a <label>, Geist 600
+ *   .bl-field__label--quiet  a label beside a control in a row ("For"): 500, secondary
+ *   .bl-field__control   the <input>, <textarea> or <select>: raised paper, a
+ *                        hairline, the field radius
+ *   .bl-field__row       controls side by side (a select and a count, an email
+ *                        box and its button); wraps when narrow
+ *   .bl-field__hint      a short line in the secondary colour and small size:
+ *                        who the form is for, a character count, the fine print
+ *   .bl-field--pill      the one-line form: the row is a pill on the paper holding
+ *                        a bare email box and the bl-button; stacked on phones
+ */
+
+.bl-field {
+  display: grid;
+  gap: var(--space-10);
+}
+.bl-field__label { font-weight: 600; }
+.bl-field__label--quiet {
+  color: var(--c-ink-2);
+  font-weight: 500;
+}
+
+.bl-field__control {
+  width: 100%;
+  padding: var(--space-sm) var(--space-14);
+  border: 1px solid var(--c-rule);
+  border-radius: var(--radius-field);
+  background: var(--c-paper-2);
+  color: var(--c-ink);
+  font: inherit;
+}
+textarea.bl-field__control {
+  min-height: var(--size-textarea);
+  resize: vertical;
+}
+.bl-field__control::placeholder { color: var(--c-ink-2); }
+
+.bl-field__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-10);
+}
+.bl-field__row > select.bl-field__control {
+  flex: 1 1 var(--size-field-select);
+  width: auto;
+}
+
+.bl-field__hint {
+  color: var(--c-ink-2);
+  font-size: var(--text-small);
+}
+.bl-field > .bl-button { justify-self: start; }
+
+/* The one-line form: an email box and its button inside one pill. */
+.bl-field--pill .bl-field__row {
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: var(--space-xs);
+  padding: var(--space-2xs);
+  border-radius: var(--radius-pill);
+  background: var(--c-paper);
+  box-shadow: inset 0 0 0 1px var(--c-rule);
+  color: var(--c-ink);
+}
+.bl-field--pill .bl-field__control {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 var(--space-md);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+}
+.bl-field--pill .bl-field__row > .bl-button { flex: none; }
+
+@media (max-width: 480px) {
+  .bl-field--pill .bl-field__row {
+    flex-direction: column;
+    align-items: stretch;
+    border-radius: var(--radius-shot);
+  }
+  .bl-field--pill .bl-field__control { padding-block: var(--space-sm); }
+  .bl-field--pill .bl-field__row > .bl-button { width: 100%; }
+}
+}
+
 /* css/components/footer.css */
 @layer bl.components {
 /* bl-footer: one quiet row under a hairline: the facts on the left, the legal
@@ -902,6 +1032,13 @@ hr {
  *   .bl-footer nav      the links, in the secondary colour, underlined on hover
  *   .bl-footer__credit  <p> the Apple / Google trademark line, on its own line
  *                       under the row (only on a page that shows a store badge)
+ *   .bl-footer__note    <p> one more line under the row, before any credit, such
+ *                       as Breza's not-medical-advice and helpline sentence
+ *   .bl-footer--compact one short centred line with no hairline, for a
+ *                       full-screen Lab project: the sentence, then the links
+ *
+ * A link inside a sentence (<p>) is underlined, so it never stands out by
+ * colour alone (WCAG 1.4.1); the links in the footer's <nav> stay plain.
  */
 
 .bl-footer {
@@ -935,14 +1072,34 @@ hr {
   color: var(--c-ink);
   text-decoration: underline;
 }
+.bl-footer p a {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+}
+.bl-footer p a:hover { text-decoration-color: currentColor; }
 
-.bl-footer__credit {
+.bl-footer__credit,
+.bl-footer__note {
   flex-basis: 100%;
   max-width: var(--measure);
 }
 
+/* One short centred line: the sentence and the links run on as text. */
+.bl-footer--compact {
+  padding: var(--space-2xs) var(--space-md) calc(var(--space-sm) + env(safe-area-inset-bottom));
+  border-top: 0;
+  text-align: center;
+}
+.bl-footer--compact > .bl-wrap {
+  display: block;
+  width: auto;
+  margin-inline: 0;
+}
+.bl-footer--compact :is(p, nav) { display: inline; }
+.bl-footer--compact a { text-decoration: underline; }
+
 @media (max-width: 600px) {
-  .bl-footer > .bl-wrap {
+  .bl-footer:not(.bl-footer--compact) > .bl-wrap {
     flex-direction: column;
     align-items: flex-start;
   }
@@ -1385,6 +1542,30 @@ hr {
 }
 }
 
+/* css/components/message.css */
+@layer bl.components {
+/* bl-message: the one line under a form that says how it went ("Thanks, it's
+ * in." or what went wrong). Plain text, never a dot or a badge; it keeps a
+ * line's height while empty, so the page doesn't move when it appears.
+ *
+ *   .bl-message          <p role="status"> (or aria-live="polite"), empty until
+ *                        there is something to say
+ *   .bl-message--ok      it worked: the theme's ok colour (--c-x-ok), or ink
+ *   .bl-message--error   it didn't: the theme's bad colour (--c-x-bad), or ink
+ *
+ * A theme's ok and bad extras are checked at build time at 4.5:1 on its paper,
+ * raised paper and page end, so the line reads at AA wherever it sits.
+ */
+
+.bl-message {
+  min-height: calc(var(--leading-body) * var(--text-body));
+  margin: 0;
+  color: var(--c-ink-2);
+}
+.bl-message--ok { color: var(--c-x-ok, var(--c-ink)); }
+.bl-message--error { color: var(--c-x-bad, var(--c-ink)); }
+}
+
 /* css/components/motion.css */
 @layer bl.components {
 /* data-light: screens switch on as they arrive, the first of the three motions
@@ -1414,7 +1595,7 @@ hr {
     transition: opacity var(--dur-light-glow) ease;
   }
   .bl-js [data-light].bl-watch:not(.bl-lit) :is(.bl-phone__screen, .bl-mac__screen) > * {
-    filter: brightness(var(--frame-unlit));
+    filter: brightness(var(--unlit, var(--frame-unlit)));
   }
   .bl-js [data-light].bl-watch:not(.bl-lit)::before {
     opacity: 0;
@@ -1425,14 +1606,42 @@ hr {
 /* css/components/nav.css */
 @layer bl.components {
 /* bl-nav: the wordmark on the left, up to four section links on the right.
- * The reference's .nav (docs/look/reference/styles.css, "Nav"): it sits over
- * the hero and scrolls away with the page. Nothing is sticky, and there is no
- * script: under 760px the links hide and the wordmark stays (no menu).
+ * By default it sits over the hero and scrolls away with the page (for games
+ * and full-screen Lab tools where a floating bar would cover the canvas).
  *
- *   .bl-nav          <header>, laid over the top of the page
- *   .bl-nav__mark    <a> home link: the ring mark (inline <svg>, 26px) + the name
- *   .bl-nav__star    the mark's bright point: --c-decor with a --c-paper edge
- *   .bl-nav__links   <nav> with a <ul> of up to four links, in the secondary colour
+ * Add .bl-nav--pill and load /_bl/components/nav.js to fold the bar into a
+ * compact 42px floating pill once the page moves (44px tap areas, sliding
+ * highlight behind the active section, optional .bl-nav__cta pill button).
+ * Without the script it stays the plain bar at the top of the page.
+ *
+ *   .bl-nav            <header>, laid over the top of the page
+ *   .bl-nav--flow      opt-in: the header takes its own place in the page's
+ *                      flow above the content instead (a game page)
+ *   .bl-nav--pill      opt-in: folds into a compact floating pill via nav.js
+ *   .bl-nav__bar       inner bar (created by nav.js if not in the HTML)
+ *   .bl-nav__mark      <a> home link: the mark (inline <svg>, 26px) + name; or a
+ *                      <span> where the page is the home and a link would only
+ *                      reload it (a Lab project that keeps work in the page)
+ *   .bl-nav__name      the name text (wrapped by nav.js; collapses in the pill)
+ *   .bl-nav__ring      optional <circle> track for .bl-nav__star on scroll
+ *   .bl-nav__loop      optional <path> track for .bl-nav__star on scroll
+ *   .bl-nav__star      the mark's bright point: --c-decor with a --c-paper edge
+ *   .bl-nav__links     <nav> with a <ul> of up to four links
+ *   .bl-nav__cta       optional <li> holding a call-to-action link
+ *   .bl-nav__back      optional <li>: the link back to where the page belongs
+ *                      (a Lab project's "BrightLoop Lab"), kept on phones when
+ *                      the other links hide
+ *   .bl-nav__glow      sliding active-section pill (inserted by nav.js)
+ *
+ * Custom properties a site may set on the header (its own look, in tokens):
+ *   --bl-nav-bg        the folded pill's glass (default: paper-2 at 84%)
+ *   --bl-nav-dot       the point under the active link (default: decor)
+ *   --bl-nav-star      the mark's bright point (default: decor)
+ *   --bl-nav-shade     the pill's drop shadow (default: the theme's shade, or
+ *                      black at 36%)
+ *   --bl-nav-margin    the folded pill's extra room from the screen's edges,
+ *                      beyond the header's padding (default: --space-lg; the
+ *                      Lab hub's pill runs to the padding, so its links fit on phones)
  */
 
 .bl-nav {
@@ -1458,13 +1667,18 @@ hr {
   text-decoration: none;
   white-space: nowrap;
 }
+.bl-nav--flow { position: relative; }
 .bl-nav__mark > :is(svg, img) {
   flex: none;
   width: var(--size-mark);
   height: var(--size-mark);
 }
+.bl-nav__ring,
+.bl-nav__loop {
+  fill: none;
+}
 .bl-nav__star {
-  fill: var(--c-decor);
+  fill: var(--bl-nav-star, var(--c-decor));
   stroke: var(--c-paper);
 }
 
@@ -1488,11 +1702,217 @@ hr {
 @media (max-width: 760px) {
   .bl-nav { padding-top: var(--space-20); }
   .bl-nav__links { display: none; }
+  /* The way back stays: its link alone, the others hidden. */
+  .bl-nav__links:has(.bl-nav__back) { display: block; }
+  .bl-nav__links:has(.bl-nav__back) li:not(.bl-nav__back, .bl-nav__cta) { display: none; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .bl-nav__links a { transition: color var(--dur-fast) ease; }
 }
+
+/* ── Compact floating pill (.bl-nav--pill + nav.js) ─────────────────────── */
+
+html:has(.bl-nav--pill) { scroll-padding-top: var(--space-80); }
+
+.bl-nav--pill {
+  /* Room outside the folded pill: the header's padding on both sides plus the
+     pill's own margin (max-width below). nav.js reads it from the ghost's width. */
+  --bl-nav-margin: var(--space-lg);
+  --pill-room: calc(var(--space-sm) + var(--space-sm) + var(--bl-nav-margin));
+  --bl-nav-bg: color-mix(in oklab, var(--c-paper-2) 84%, transparent);
+  --bl-nav-dot: var(--c-decor);
+  --bl-nav-shade: var(--c-x-shade, color-mix(in oklab, var(--c-x-black) 36%, transparent));
+  justify-content: center;
+  pointer-events: none; /* the empty band either side of the pill stays clickable */
+}
+.bl-nav--pill > :is(.bl-nav__mark, .bl-nav__links) { pointer-events: auto; }
+.bl-nav--pill.is-live { position: fixed; }
+
+.bl-nav__bar {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  width: 100%;
+  max-width: 100%;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+}
+.bl-nav--pill .bl-nav__mark {
+  position: relative;
+  border-radius: var(--radius-pill);
+}
+.bl-nav__name {
+  display: inline-block;
+  max-width: var(--size-phone);
+  overflow: hidden;
+}
+
+.bl-nav--pill .bl-nav__links { position: relative; }
+.bl-nav--pill .bl-nav__links ul { gap: 0; }
+.bl-nav--pill .bl-nav__links a {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-nav-item);
+  padding-inline: var(--space-14);
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+.bl-nav--pill .bl-nav__links a[aria-current] { color: var(--c-ink); }
+
+/* Each link keeps at least a 44px tap area centred on the 32px pill item. */
+.bl-nav__bar a::after {
+  content: "";
+  position: absolute;
+  inset: calc(50% - var(--space-22)) min(0%, calc(50% - var(--space-22)));
+}
+
+.bl-nav--pill .bl-nav__cta a {
+  margin-left: var(--space-2xs);
+  color: var(--c-ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 20%;
+}
+.bl-nav--pill .bl-nav__cta a:hover {
+  text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+}
+
+/* Sliding highlight behind the active section link, with a bright dot under it. */
+.bl-nav__glow {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: var(--glow-w, 0);
+  transform: translateX(var(--glow-x, 0));
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--c-ink) 9%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+.bl-nav__glow::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 1px;
+  width: var(--size-nav-dot);
+  height: var(--size-nav-dot);
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: var(--bl-nav-dot);
+}
+.has-active > .bl-nav__glow { opacity: 1; }
+
+/* The folded pill (written for both the real bar and the invisible .bl-nav__ghost). */
+.bl-nav--pill.is-compact { padding: var(--space-sm) var(--space-sm) 0; }
+.bl-nav--pill.is-compact > .bl-nav__bar,
+.bl-nav__ghost > .bl-nav__bar {
+  width: var(--pill-w, max-content);
+  max-width: calc(100% - var(--bl-nav-margin));
+  padding: var(--space-2xs) var(--space-2xs) var(--space-2xs) var(--space-xs);
+  gap: var(--space-2xs);
+  background: var(--bl-nav-bg);
+  border-color: var(--c-rule);
+  box-shadow:
+    0 1px var(--space-2xs) color-mix(in oklab, var(--c-x-black) 10%, transparent),
+    0 var(--space-14) var(--space-34) var(--size-icon-glow-spread) var(--bl-nav-shade);
+  -webkit-backdrop-filter: blur(var(--size-glass-blur-dock)) saturate(1.5);
+  backdrop-filter: blur(var(--size-glass-blur-dock)) saturate(1.5);
+}
+.bl-nav__ghost {
+  --pill-w: max-content;
+  width: var(--pill-room);
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.bl-nav__ghost > .bl-nav__bar { max-width: none; }
+
+.bl-nav--pill.is-compact > .bl-nav__bar .bl-nav__mark,
+.bl-nav__ghost .bl-nav__mark {
+  gap: 0;
+  padding-inline: var(--space-2xs) var(--space-6);
+}
+.bl-nav--pill.is-compact > .bl-nav__bar .bl-nav__name,
+.bl-nav__ghost .bl-nav__name {
+  max-width: 0;
+  opacity: 0;
+}
+.bl-nav--pill.is-compact > .bl-nav__bar .bl-nav__cta a,
+.bl-nav__ghost .bl-nav__cta a {
+  padding-inline: var(--space-md);
+  background: var(--c-action);
+  color: var(--c-on-action);
+  text-decoration: none;
+}
+.bl-nav--pill.is-compact > .bl-nav__bar .bl-nav__cta a:hover {
+  background: color-mix(in oklab, var(--c-action) 85%, var(--c-ink));
+}
+.bl-nav--pill.is-compact > .bl-nav__bar .bl-nav__links a,
+.bl-nav__ghost .bl-nav__links a {
+  padding-inline: var(--space-sm);
+}
+.bl-nav--pill.is-compact.is-tight .bl-nav__cta,
+.bl-nav--pill.is-tight .bl-nav__ghost .bl-nav__cta { display: none; }
+.bl-nav--pill.is-compact.is-tight > .bl-nav__bar,
+.bl-nav--pill.is-tight .bl-nav__ghost > .bl-nav__bar,
+.bl-nav--pill.is-compact:not(:has(.bl-nav__cta)) > .bl-nav__bar,
+.bl-nav--pill:not(:has(.bl-nav__cta)) .bl-nav__ghost > .bl-nav__bar {
+  padding-inline: var(--space-xs);
+}
+
+@media (max-width: 760px) {
+  .bl-nav--pill.is-compact > .bl-nav__bar .bl-nav__links,
+  .bl-nav--pill .bl-nav__ghost .bl-nav__links { display: block; }
+  .bl-nav--pill:has(.bl-nav__cta) .bl-nav__links { display: block; }
+  .bl-nav--pill:not(.is-compact) > .bl-nav__bar li:not(.bl-nav__cta) { display: none; }
+  .bl-nav--pill:not(.is-compact) > .bl-nav__bar .bl-nav__cta a { padding-inline: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bl-nav--pill.is-ready { transition: padding 650ms var(--ease-out); }
+  .bl-nav--pill.is-ready > .bl-nav__bar {
+    transition-property: width, padding, gap, background-color, border-color, box-shadow;
+    transition-duration: 650ms;
+    transition-timing-function: var(--ease-out);
+  }
+  .bl-nav--pill.is-ready .bl-nav__name {
+    transition: max-width 650ms var(--ease-out), opacity 300ms ease-out;
+  }
+  .bl-nav--pill.is-ready .bl-nav__mark {
+    transition: gap 650ms var(--ease-out), padding 650ms var(--ease-out);
+  }
+  .bl-nav--pill.is-ready .bl-nav__links a {
+    transition: color var(--dur-fast) ease-out, padding 650ms var(--ease-out), background-color 300ms ease-out;
+  }
+  .bl-nav__glow {
+    transition: transform 500ms var(--ease-out), width 500ms var(--ease-out), opacity 300ms ease-out;
+  }
+}
+}
+
+/* css/components/notice.css */
+@layer bl.components {
+/* bl-notice: a short callout in running text, set apart on the raised paper:
+ * a guide's not-medical-advice line, a crisis line on a support page, a draft
+ * note at the top of a policy. Words only; no icon, no colour of its own.
+ *
+ *   .bl-notice   a <p> (or a <div> of <p>s) inside prose or a section; it takes
+ *                the text colour and size of where it sits
+ */
+
+.bl-notice {
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-notice);
+  background: var(--c-paper-2);
+}
+.bl-notice > * + * { margin-top: var(--space-xs); }
 }
 
 /* css/components/phone.css */
@@ -1664,7 +2084,7 @@ hr {
    once lit, as in the reference. */
 :where(.bl-phones:not(.bl-phones--pair, .bl-phones--one) > .bl-phone:is(:first-child, :last-child),
   .bl-phones--pair > .bl-phone:nth-child(2)) .bl-phone__screen > * {
-  filter: brightness(var(--frame-side-dim));
+  filter: brightness(var(--side-dim, var(--frame-side-dim)));
 }
 
 /* A pair: the front phone on the left, the second set back on the right. */
@@ -1838,6 +2258,8 @@ hr {
   color: var(--c-ink-3);
   font-size: var(--text-small);
 }
+/* A breadcrumb above the title keeps a little room under it. */
+.bl-prose__meta:has(+ h1) { margin-bottom: var(--space-sm); }
 .bl-prose__lede {
   margin-top: var(--space-lg);
   font-size: var(--text-lead);
@@ -1981,14 +2403,17 @@ hr {
   filter: blur(var(--size-glow-blur));
 }
 
+/* The hairline and the drop: a theme may name its own (--c-x-edge,
+   --c-x-shade: the lab draws them in its rule and dusk); the default is the
+   studio's white hairline and black drop (base colours, so every theme has them). */
 .bl-shot img {
   display: block;
   width: 100%;
   height: auto;
   border-radius: var(--radius-shot);
   box-shadow:
-    0 0 0 1px color-mix(in oklab, var(--c-x-white) 8%, transparent),
-    0 var(--frame-shot-drop) color-mix(in oklab, var(--c-x-black) 70%, transparent);
+    0 0 0 1px var(--c-x-edge, color-mix(in oklab, var(--c-x-white) 8%, transparent)),
+    0 var(--frame-shot-drop) var(--c-x-shade, color-mix(in oklab, var(--c-x-black) 70%, transparent));
 }
 }
 

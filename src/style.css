@@ -43,25 +43,9 @@
   }
 }
 
-/* The design system (src/_bl/bl.css) brings the shared nav and footer (bl-nav, bl-footer), and with them
-   a reset and page defaults for its own parts. Here those reach only the nav and footer: inside
-   the canvas, the dock and the toast every element keeps the browser's default for each property the reset and page defaults
-   set, so everything below applies exactly as before. (A design-system gap: parts without the
-   global reset, for pages that keep their own UI.) */
-:where(html, body) { overflow-x: revert; scroll-behavior: revert; font-synthesis: revert; -webkit-font-smoothing: revert; -moz-osx-font-smoothing: revert; }
-:where(main, .dock, .toast) :where(*), :where(main, .dock, .toast) :where(*)::before, :where(main, .dock, .toast) :where(*)::after { box-sizing: revert; }
-:where(main, .dock, .toast) :where(h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd, pre) { margin: revert; }
-:where(main, .dock, .toast) :where(h1, h2, h3, h4) { font-weight: revert; line-height: revert; text-wrap: revert; overflow-wrap: revert; min-width: revert; }
-:where(main, .dock, .toast) :where(p, li, dd, figcaption) { text-wrap: revert; }
-:where(main, .dock, .toast) :where(img, picture, video, canvas, svg) { display: revert; max-width: revert; }
-:where(main, .dock, .toast) :where(input, button, textarea, select) { font: revert; color: revert; }
-:where(main, .dock, .toast) :where(button) { cursor: revert; }
-:where(main, .dock, .toast) :where(a) { color: revert; text-decoration: revert; text-underline-offset: revert; transition: revert; }
-:where(main, .dock, .toast) :where(:focus-visible) { outline: revert; outline-offset: revert; border-radius: revert; }
-:where(main, .dock, .toast) ::selection { background: revert; color: revert; }
-:where(main, .dock, .toast) :where(strong, b) { font-weight: revert; color: revert; }
-:where(main, .dock, .toast) :where(code) { font-size: revert; overflow-wrap: revert; }
-:where(main, .dock, .toast) :where(hr) { height: revert; margin: revert; border: revert; }
+/* The design system's parts-only stylesheet (src/_bl/bl-parts.css) brings the shared nav and footer
+   (bl-nav, bl-footer); its reset and page defaults reach only inside them, so the canvas, the dock and
+   the toast keep the browser's defaults and everything below applies as it is. */
 
 * { box-sizing: border-box; }
 
@@ -96,7 +80,6 @@ body {
 /* The shared nav (bl-nav) in Inkchime's own look: in the page's flow, the name and its tagline side by
    side, and the links to the Lab and the source at the far end where they show (from 761px). */
 .top {
-  position: relative;
   justify-content: flex-start;
   display: flex;
   align-items: baseline;
@@ -440,12 +423,11 @@ input[type="range"]:focus-visible { outline: 2.5px solid var(--focus); outline-o
 }
 .toast.show { opacity: 1; transform: none; }
 
-/* The shared footer (bl-footer) in Inkchime's own look: one short centred line under the dock, so the
-   canvas keeps its height. */
-.foot { padding: 0.2rem 1rem calc(0.6rem + env(safe-area-inset-bottom)); text-align: center; border-top: 0; font-size: 0.78rem; }
-.foot > .bl-wrap { display: block; width: auto; }
-.foot p, .foot nav { display: inline; margin: 0; color: var(--ink-dim); }
-.foot a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+/* The shared compact footer (bl-footer--compact: one short centred line under the dock, so the canvas
+   keeps its height) in Inkchime's own size and inks. */
+.foot { padding: 0.2rem 1rem calc(0.6rem + env(safe-area-inset-bottom)); font-size: 0.78rem; }
+.foot p, .foot nav { color: var(--ink-dim); }
+.foot a { color: inherit; text-underline-offset: 2px; }
 .foot a:hover { color: var(--ink); }
 
 /* ---- small screens ---- */

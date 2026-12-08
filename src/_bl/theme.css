@@ -16,6 +16,8 @@
   --c-x-c1: #cf4f33;
   --c-x-c2: #23836a;
   --c-x-c3: #a97800;
+  --unlit: var(--frame-unlit-light);
+  --side-dim: var(--frame-side-dim-light);
   --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color-scheme: light dark;
@@ -38,6 +40,8 @@
     --c-x-c1: #ff9d82;
     --c-x-c2: #6fd6b5;
     --c-x-c3: #f0c35e;
+    --unlit: var(--frame-unlit);
+    --side-dim: var(--frame-side-dim);
   }
 }
 
@@ -57,6 +61,8 @@
   --c-x-c1: #cf4f33;
   --c-x-c2: #23836a;
   --c-x-c3: #a97800;
+  --unlit: var(--frame-unlit-light);
+  --side-dim: var(--frame-side-dim-light);
   color-scheme: light;
 }
 
@@ -76,5 +82,7 @@
   --c-x-c1: #ff9d82;
   --c-x-c2: #6fd6b5;
   --c-x-c3: #f0c35e;
+  --unlit: var(--frame-unlit);
+  --side-dim: var(--frame-side-dim);
   color-scheme: dark;
 }

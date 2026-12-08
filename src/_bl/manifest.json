@@ -1,9 +1,9 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "theme": "inkchime",
   "scopedThemes": [],
   "files": {
-    "VERSION": "1575e1af4a95f12f70b4ee6a6adce8160953d93ea17dc2611b90883ccc3ad3b8",
+    "VERSION": "1e5b51cde515396a9fa762909cf8ca6584ccc564b325d2eebeea76175fe95c4d",
     "badges/app-store-black.svg": "a26fc5b38380272c92e9019a2eb8b45542a66814b3e2b203772db8904b9fb99f",
     "badges/app-store-white.svg": "056de2f81ff61b778a0c192dbb098f9b0416e7e8f79b119e43d11248155e597f",
     "badges/google-play.png": "f72611e2df8e88204009fd896d05d5e8e83c77009c63943bbffa169559934849",

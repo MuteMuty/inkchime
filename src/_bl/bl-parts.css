@@ -2307,6 +2307,12 @@ html:has(.bl-nav--pill) { scroll-padding-top: var(--space-80); }
   font-weight: 500;
   white-space: nowrap;
 }
+/* An identifier in a table cell (an event name, a key) stays whole; the table
+   scrolls inside .bl-prose__table instead of breaking it mid-word. */
+.bl-prose :is(th, td) code {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
 
 .bl-prose blockquote {
   padding-left: var(--space-md);

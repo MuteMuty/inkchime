@@ -6,7 +6,7 @@
     "dev": "vite",
     "typecheck": "tsc -p . --noEmit && tsc -p tests",
     "test": "tsc -p tests && node --test \"tests/unit/*.test.ts\"",
-    "build": "tsc -p . --noEmit && vite build",
+    "build": "tsc -p . --noEmit && vite build && vite build --config vite.404.config.ts",
     "preview": "vite preview",
     "deploy": "npm run build && npm run check && wrangler deploy",
     "playtest": "node tests/playtest.ts",

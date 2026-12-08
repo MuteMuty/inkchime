@@ -2,43 +2,38 @@
    The four voice colours are defined once here; the canvas reads them back. */
 
 :root {
-  --paper: #f6f2ea;
-  --paper-deep: #ebe5d8;
+  /* Colours with a role in the design system come from Inkchime's theme
+     (src/_bl/theme.css), which switches with the device's light/dark setting
+     just as this file does, and so do the fonts (--font-display, --font-body).
+     The canvas reads the voice colours, the grid and the band back from here
+     as plain strings, so the grid and band stay plain rgba() colours (a
+     color-mix() string isn't safe to hand a canvas). The panel glass has no
+     role in the theme, so it stays here too. */
+  --paper: var(--c-paper);
+  --paper-deep: var(--c-paper-2);
   --panel: rgba(252, 249, 242, 0.92);
-  --ink: #26231f;
-  --ink-dim: #6b655b;
-  --line: rgba(38, 35, 31, 0.16);
-  --line-strong: rgba(38, 35, 31, 0.32);
+  --ink: var(--c-ink);
+  --ink-dim: var(--c-ink-2);
+  --line: var(--c-rule);
+  --line-strong: color-mix(in srgb, var(--c-ink) 32%, transparent);
   --grid: rgba(38, 35, 31, 0.07);
   --band: rgba(38, 35, 31, 0.04);
-  --c0: #2f5fb3; /* bell: indigo */
-  --c1: #cf4f33; /* pluck: vermilion */
-  --c2: #23836a; /* pad: jade */
-  --c3: #a97800; /* tap: ochre */
-  --focus: #26231f;
+  --c0: var(--c-x-c0); /* bell: indigo */
+  --c1: var(--c-x-c1); /* pluck: vermilion */
+  --c2: var(--c-x-c2); /* pad: jade */
+  --c3: var(--c-x-c3); /* tap: ochre */
+  --focus: var(--c-focus);
   --accent: var(--c0);
   --radius: 18px;
-  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #181b22;
-    --paper-deep: #101217;
     --panel: rgba(28, 31, 39, 0.92);
-    --ink: #ece6da;
-    --ink-dim: #a39c8e;
-    --line: rgba(236, 230, 218, 0.16);
-    --line-strong: rgba(236, 230, 218, 0.34);
+    --line-strong: color-mix(in srgb, var(--c-ink) 34%, transparent);
     --grid: rgba(236, 230, 218, 0.07);
     --band: rgba(236, 230, 218, 0.04);
-    --c0: #8db3ff;
-    --c1: #ff9d82;
-    --c2: #6fd6b5;
-    --c3: #f0c35e;
-    --focus: #f0c35e;
     color-scheme: dark;
   }
 }

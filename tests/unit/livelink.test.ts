@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BURST, LiveLink, REFILL_MS, linkFor, writesAtOnce, type Edit } from "../../src/core/livelink.ts";
+import { BURST, LiveLink, REFILL_MS, RESERVE, linkFor, writesAtOnce, type Edit } from "../../src/core/livelink.ts";
 import { prepareShare, songFromHash } from "../../src/core/share.ts";
 import { GRID, MAX_STROKES, type Song, type Stroke } from "../../src/core/model.ts";
 
@@ -471,17 +471,18 @@ test("letting go after an undo burst still writes at once", () => {
 });
 
 test("letting go borrows from the budget: the edits after it wait their turn", () => {
-  const t = rig(song(line(100), line(200)));
+  const t = rig(song(line(100), line(200), line(300)));
   t.live.start();
-  drag(t, 90, 110, 1000);
-  t.live.changed("tempo");
+  for (let i = 0; i < BURST; i++) t.live.changed("undo"); // a burst of undos spends the budget
+  t.set({ bpm: 101, strokes: [line(100), line(200), line(300)] });
+  t.live.changed("tempo"); // letting go borrows
   const before = t.writes.length;
-  t.set(song(line(100)));
+  t.set({ bpm: 101, strokes: [line(100)] });
   t.live.changed("undo");
   assert.equal(t.writes.length, before, "the undo right after waits for the budget");
   assert.equal(t.queue.length, 1);
   t.idle();
-  assert.deepEqual(songFromHash(t.writes.at(-1)!), song(line(100)), "and is written once it allows");
+  assert.deepEqual(songFromHash(t.writes.at(-1)!), { bpm: 101, strokes: [line(100)] }, "and is written once it allows");
 });
 
 test("many short drags let go in a row stay under Safari's 100 writes per 30 s", () => {
@@ -517,4 +518,96 @@ test("letting go while the browser refuses writes waits for the retry instead of
   t.refuse(false);
   t.live.flush();
   assert.equal(songFromHash(t.writes.at(-1)!)?.bpm, 100);
+});
+
+// --- an edit right after a tempo drag (lab#69) ------------------------------------------
+// A drag's idle writes leave a reserve in the budget, so a stroke, undo or clear just after
+// it (let go or not) is still in the address bar at once: a reload right after opens it.
+
+const strokes3 = [line(100), line(200), line(300)];
+for (const ms of [600, 2500, 8000]) {
+  for (const letGo of [true, false]) {
+    const how = `a ${ms} ms tempo drag${letGo ? ", let go," : ""}`;
+    for (const [edit, after] of [
+      ["stroke", [...strokes3, line(400)]],
+      ["undo", strokes3.slice(0, 2)],
+      ["clear", []],
+    ] as [Edit, Stroke[]][]) {
+      test(`after ${how} ${edit} is written at once`, () => {
+        const t = rig(song(...strokes3));
+        t.live.start();
+        drag(t, 60, 120, ms);
+        if (letGo) t.live.changed("tempo");
+        const before = t.writes.length;
+        t.set({ bpm: 120, strokes: after });
+        t.live.changed(edit);
+        assert.equal(t.writes.length, before + 1, "written synchronously, with no wait for the budget");
+        assert.deepEqual(songFromHash(t.writes.at(-1)!), { bpm: 120, strokes: after });
+        assert.equal(t.queue.length, 0, "nothing left waiting");
+      });
+    }
+  }
+}
+
+test("after a long tempo drag, let go, a stroke and its undo are both written at once", () => {
+  const t = rig(song(...strokes3));
+  t.live.start();
+  drag(t, 60, 120, 2500);
+  t.live.changed("tempo");
+  const before = t.writes.length;
+  t.set({ bpm: 120, strokes: [...strokes3, line(400)] });
+  t.live.changed("stroke");
+  t.tick(50);
+  t.set({ bpm: 120, strokes: strokes3 });
+  t.live.changed("undo");
+  assert.equal(t.writes.length, before + 2);
+  assert.deepEqual(songFromHash(t.writes.at(-1)!), { bpm: 120, strokes: strokes3 });
+  assert.equal(t.queue.length, 0);
+});
+
+test(`a tempo drag's idle writes leave ${RESERVE} writes in the budget for the edits after it`, () => {
+  const t = rig(song(line(100)));
+  t.live.start();
+  drag(t, 60, 120, 2500);
+  assert.ok(t.writes.length >= 2, `the drag still follows in the address bar (${t.writes.length} writes)`);
+  assert.ok(t.writes.length <= BURST - RESERVE + Math.ceil(2500 / REFILL_MS) + 1, `${t.writes.length} writes: the drag kept to its share`);
+  for (let i = 0; i < RESERVE; i++) {
+    const before = t.writes.length;
+    t.live.changed("stroke");
+    assert.equal(t.writes.length, before + 1, `edit ${i + 1} after the drag is written at once`);
+  }
+});
+
+test("a drag write waiting while a committed edit waits too does not hold that edit back", () => {
+  const t = rig(song(...strokes3));
+  t.live.start();
+  for (let i = 0; i < BURST + 2; i++) t.live.changed("undo"); // a burst: the last undo waits for the budget
+  assert.equal(t.queue.length, 1);
+  t.set({ bpm: 70, strokes: strokes3 });
+  t.live.changed("tempo-drag"); // joins the waiting write
+  assert.equal(t.queue.length, 1, "still one waiting write");
+  t.tick(REFILL_MS);
+  t.runDue();
+  assert.deepEqual(songFromHash(t.writes.at(-1)!), { bpm: 70, strokes: strokes3 }, "written as soon as the budget has one write, not held for the drag's reserve");
+});
+
+test("frantic dragging, drawing and undoing stays under Safari's 100 writes per 30 s", () => {
+  const t = rig(song(line(100)));
+  t.live.start();
+  const edits: Edit[] = ["stroke", "undo", "clear", "stroke", "undo"];
+  for (let i = 0; i < 300; i++) {
+    drag(t, 60 + (i % 60), 70 + (i % 60), 80);
+    if (i % 2) t.live.changed("tempo");
+    t.set({ bpm: 70 + (i % 60), strokes: i % 3 ? [line(100 + (i % 500))] : [] });
+    t.live.changed(edits[i % edits.length]);
+    t.tick(30);
+    t.runDue();
+  }
+  let most = 0;
+  for (let i = 0; i < t.times.length; i++) {
+    let n = 0;
+    while (i + n < t.times.length && t.times[i + n] < t.times[i] + 30_000) n++;
+    most = Math.max(most, n);
+  }
+  assert.ok(most < 100, `${most} writes in the busiest 30 s`);
 });

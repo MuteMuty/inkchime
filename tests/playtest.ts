@@ -1020,33 +1020,94 @@ async function liveLink(browser, name, viewport, phone) {
     assert.equal(await page.evaluate(() => history.length), historyLength, `${what} added a browser-history entry`);
   };
 
-  await check(`${name} a reload right after letting go of a long tempo drag keeps the released tempo`, async () => {
+  /**
+   * Press on the tempo slider and drag it from `from` to `to` (fractions of its width) over
+   * `frames` moves, with real idle moments, without letting go. Checks the drag spent the
+   * share of the write budget a drag may spend, but no more.
+   */
+  const dragTempo = async (from, to, frames) => {
     const slider = page.locator("#tempo");
     await slider.scrollIntoViewIfNeeded();
     const box = await slider.boundingBox();
     const y = box.y + box.height / 2;
     const at = (f) => box.x + f * box.width;
+    await countWrites();
+    const t0 = Date.now();
+    await page.mouse.move(at(from), y);
+    await page.mouse.down();
+    // A finger or mouse moving at a steady pace, a frame or so apart, with idle moments between.
+    for (let i = 1; i <= frames; i++) {
+      await page.mouse.move(at(from + ((to - from) * i) / frames), y);
+      await page.waitForTimeout(16);
+    }
+    // Settle a few steps back from the far end, so the value let go at is not one the drag had idle time to write.
+    await page.mouse.move(at(to + (from - to) * 0.08), y);
+    const during = await writeTimes();
+    const ms = Date.now() - t0;
+    console.log(`${name}: ${during.length} address-bar writes during a ${ms} ms tempo drag`);
+    // A drag spends the burst down to the reserve kept for the edits after it (lab#69), then one write per 350 ms.
+    assert.ok(during.length >= 3, `the drag should spend its share of the write budget (${during.length} writes), or this check proves nothing`);
+    assert.ok(during.length <= budget(ms), `${during.length} writes during a ${ms} ms drag: more than the budget allows`);
+    return ms;
+  };
+
+  await check(`${name} a reload right after letting go of a long tempo drag keeps the released tempo`, async () => {
     for (const [from, to, frames] of [
       [0.9, 0.1, 30], // about half a second
       [0.1, 0.95, 90], // about a second and a half
     ]) {
-      await countWrites();
-      const t0 = Date.now();
-      await page.mouse.move(at(from), y);
-      await page.mouse.down();
-      // A finger or mouse moving at a steady pace, a frame or so apart, with idle moments between.
-      for (let i = 1; i <= frames; i++) {
-        await page.mouse.move(at(from + ((to - from) * i) / frames), y);
-        await page.waitForTimeout(16);
-      }
-      // Settle a few steps back from the far end, so the value let go at is not one the drag had idle time to write.
-      await page.mouse.move(at(to + (from - to) * 0.08), y);
-      const during = await writeTimes();
-      const ms = Date.now() - t0;
-      console.log(`${name}: ${during.length} address-bar writes during a ${ms} ms tempo drag`);
-      assert.ok(during.length >= 5, `the drag should spend the write budget (${during.length} writes), or this check proves nothing`);
-      assert.ok(during.length <= budget(ms), `${during.length} writes during a ${ms} ms drag: more than the budget allows`);
+      const ms = await dragTempo(from, to, frames);
       await reloadAtOnce(`letting go of a ${ms} ms tempo drag`, () => page.mouse.up());
+    }
+  });
+
+  // lab#69: a long drag must not spend the writes the edits right after it need. A stroke,
+  // undo or clear just after letting go is in the address bar at once, so a reload right
+  // after it opens the song with that edit.
+  await check(`${name} a reload right after a stroke, undo or clear that follows a long tempo drag keeps that edit`, async () => {
+    const canvas = page.locator("#canvas-wrap");
+    /** Draw a short line in the lowest canvas row on screen, without scrolling (that would give the budget time to refill). */
+    const draw = async () => {
+      const box = await canvas.boundingBox();
+      const bottom = Math.min(box.y + box.height, page.viewportSize().height);
+      const row = Math.floor(((bottom - box.y) / box.height) * 15) - 1;
+      assert.ok(row >= 0, "no canvas row is on screen beside the tempo slider");
+      const py = box.y + rowCentre(row) * box.height;
+      await page.mouse.move(box.x + 0.2 * box.width, py);
+      await page.mouse.down();
+      for (let i = 1; i <= 6; i++) await page.mouse.move(box.x + (0.2 + 0.05 * i) * box.width, py);
+      await page.mouse.up();
+    };
+    for (const what of ["drawing a stroke", "undo", "clear"]) {
+      if (what !== "drawing a stroke") {
+        // Something to undo or clear: a stroke drawn before the drag (a reload forgets the undo history).
+        const before = await hash();
+        await canvas.scrollIntoViewIfNeeded();
+        await draw();
+        await followed(before, "a stroke before the drag");
+      }
+      const ms = await dragTempo(0.15, 0.85, 150); // about two and a half seconds
+      await page.mouse.up();
+      const now = await hook.song(page);
+      // reloadRightAfter stalls idle writes: only a write made at the edit itself can reach the reload.
+      const t0 = Date.now();
+      let late = 0;
+      const timed = (edit) => async () => {
+        await edit();
+        late = Date.now() - t0;
+      };
+      if (what === "drawing a stroke")
+        await reloadRightAfter(`drawing a stroke after a ${ms} ms tempo drag`, timed(draw), (opened) => {
+          assert.equal(opened.bpm, now.bpm, "a reload right after the stroke lost the tempo let go at");
+          assert.deepEqual(opened.strokes.slice(0, -1), now.strokes, "a reload right after the stroke changed the strokes before it");
+          assert.equal(opened.strokes.length, now.strokes.length + 1, "the stroke drawn just after the drag was dropped");
+        });
+      else
+        await reloadRightAfter(`${what} after a ${ms} ms tempo drag`, timed(() => page.locator(`#${what}`).click()), {
+          ...now,
+          strokes: what === "undo" ? now.strokes.slice(0, -1) : [],
+        });
+      console.log(`${name}: ${what} done ${late} ms after letting go, then reloaded at once`);
     }
   });
 

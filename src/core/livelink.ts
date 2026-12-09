@@ -59,6 +59,12 @@ export const REFILL_MS = 350;
  * REFILL_MS (about 96) writes, still under Safari's 100.
  */
 export const BORROW = BURST;
+/**
+ * A tempo drag's idle writes never spend the budget below this, so the edits right after a
+ * drag of any length still write at once (lab#69): letting go, a stroke and its undo. The
+ * drag still follows in the address bar, at `REFILL_MS` once the rest is spent.
+ */
+export const RESERVE = 3;
 /** After the browser refuses a write, try again this much later (or at flush). */
 export const RETRY_MS = 1000;
 
@@ -81,6 +87,8 @@ export class LiveLink {
   /** The browser refused the last write; the next one waits for a retry or flush. */
   private refused = false;
   private cancel: (() => void) | null = null;
+  /** How low the waiting write may spend the budget: `RESERVE` if only a drag waits, else 0. */
+  private floor = 0;
   private tokens = BURST;
   private filled: number;
 
@@ -105,12 +113,13 @@ export class LiveLink {
    * The song changed. Before Share this does nothing. After it, a discrete edit is
    * written now (see `writesAtOnce`) if the write budget allows (letting go of the
    * tempo may borrow from it, see `endsDrag`); a drag, or an edit in a burst past the
-   * budget, leaves one write waiting for later.
+   * budget, leaves one write waiting for later. A drag's write leaves `RESERVE` in the budget.
    */
   changed(edit: Edit): void {
     if (!this.on) return;
-    if (writesAtOnce(edit) && !this.refused && this.take(endsDrag(edit) ? -BORROW : 0)) return this.sync();
-    this.later(writesAtOnce(edit) && !this.refused ? this.untilToken() : 0);
+    if (!writesAtOnce(edit)) return this.later(0, RESERVE);
+    if (!this.refused && this.take(endsDrag(edit) ? -BORROW : 0)) return this.sync();
+    this.later(this.refused ? 0 : this.untilToken(0), 0);
   }
 
   /**
@@ -140,21 +149,28 @@ export class LiveLink {
       this.deps.write(hash);
     } catch {
       this.refused = true;
-      this.later(RETRY_MS);
+      this.later(RETRY_MS, 0);
       return;
     }
     this.refused = false;
     this.behind = false;
   }
 
-  /** Keep one write for later (joining one already waiting). */
-  private later(delayMs: number): void {
-    if (this.cancel) return;
+  /**
+   * Keep one write for later that may spend the budget down to `floor` (joining one
+   * already waiting, which then keeps the lower floor: an edit never waits for a drag's reserve).
+   */
+  private later(delayMs: number, floor: number): void {
+    if (this.cancel) {
+      this.floor = Math.min(this.floor, floor);
+      return;
+    }
+    this.floor = floor;
     this.cancel = this.deps.schedule(() => {
       this.cancel = null;
       // A retry after a refusal goes straight to the browser; anything else waits its turn.
-      if (this.refused || this.take()) this.sync();
-      else this.later(this.untilToken());
+      if (this.refused || this.take(this.floor)) this.sync();
+      else this.later(this.untilToken(this.floor), this.floor);
     }, delayMs);
   }
 
@@ -173,8 +189,10 @@ export class LiveLink {
     return true;
   }
 
-  private untilToken(): number {
+  /** How long until one write can be spent without leaving the budget below `floor`. */
+  private untilToken(floor: number): number {
     this.refill();
-    return this.tokens >= 1 ? 0 : Math.ceil((1 - this.tokens) * REFILL_MS);
+    const short = floor + 1 - this.tokens;
+    return short <= 0 ? 0 : Math.ceil(short * REFILL_MS);
   }
 }

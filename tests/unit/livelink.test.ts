@@ -591,6 +591,27 @@ test("a drag write waiting while a committed edit waits too does not hold that e
   assert.deepEqual(songFromHash(t.writes.at(-1)!), { bpm: 70, strokes: strokes3 }, "written as soon as the budget has one write, not held for the drag's reserve");
 });
 
+test("an edit made while a drag write waits for the reserve is not held to the drag's wait", () => {
+  const t = rig(song(...strokes3));
+  t.live.start();
+  for (let i = 0; i < BURST; i++) t.live.changed("undo"); // a burst spends the budget
+  t.set({ bpm: 70, strokes: strokes3 });
+  t.live.changed("tempo-drag");
+  t.runDue(); // the idle moment finds the budget empty, so the drag waits for its reserve
+  assert.equal(t.queue.length, 1);
+  assert.ok(t.delays[0] > REFILL_MS * RESERVE, `the drag waits for the reserve (${t.delays[0]} ms)`);
+  const before = t.writes.length;
+  t.set({ bpm: 70, strokes: strokes3.slice(0, 2) });
+  t.live.changed("undo");
+  assert.equal(t.queue.length, 1, "still one waiting write");
+  assert.ok(t.delays[0] <= REFILL_MS, `the undo waits for one write of the budget, not ${t.delays[0]} ms`);
+  t.tick(REFILL_MS);
+  t.runDue();
+  assert.equal(t.writes.length, before + 1, "written as soon as the budget has one write");
+  assert.deepEqual(songFromHash(t.writes.at(-1)!), { bpm: 70, strokes: strokes3.slice(0, 2) });
+  assert.equal(t.queue.length, 0, "and the drag's own wait is gone");
+});
+
 test("frantic dragging, drawing and undoing stays under Safari's 100 writes per 30 s", () => {
   const t = rig(song(line(100)));
   t.live.start();

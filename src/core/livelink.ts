@@ -157,13 +157,13 @@ export class LiveLink {
   }
 
   /**
-   * Keep one write for later that may spend the budget down to `floor` (joining one
-   * already waiting, which then keeps the lower floor: an edit never waits for a drag's reserve).
+   * Keep one write for later that may spend the budget down to `floor`. If one is already
+   * waiting, the lower floor wins and sets the wait: an edit never waits for a drag's reserve.
    */
   private later(delayMs: number, floor: number): void {
     if (this.cancel) {
-      this.floor = Math.min(this.floor, floor);
-      return;
+      if (floor >= this.floor) return;
+      this.cancel();
     }
     this.floor = floor;
     this.cancel = this.deps.schedule(() => {

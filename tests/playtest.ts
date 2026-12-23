@@ -2011,6 +2011,7 @@ async function footerPrivacy(browser) {
   const sizes = [
     ["desktop", { width: 1280, height: 900 }, false],
     ["phone", { width: 390, height: 844 }, true],
+    ["small-phone", { width: 320, height: 640 }, true],
     ["landscape-phone", { width: 844, height: 390 }, true],
     ["landscape-smallest-phone", { width: 568, height: 320 }, true],
   ] as const;
@@ -2049,7 +2050,7 @@ async function footerPrivacy(browser) {
         assert.ok(f.text === "Privacy" && f.before === "Source" && f.last, `the footer should end "BrightLoop Lab. Source · Privacy", got "${f.line}"`);
         assert.ok(f.hit && f.inside, `the Privacy link should be on screen and clickable, got ${JSON.stringify(f)}`);
         assert.ok(f.same, "the Privacy link should look like the footer's other links");
-        assert.ok(f.oneLine, "the footer line should stay on one line");
+        assert.ok(f.oneLine, "Source and Privacy should share a line");
       });
       await noHorizontalOverflow(page, name, "footer");
       await page.locator(".foot").screenshot({ path: join(out, `${name}.png`) });
@@ -2057,7 +2058,7 @@ async function footerPrivacy(browser) {
       await context.close();
     }
   }
-  console.log("footer: Privacy link after BrightLoop Lab, on screen, clickable and styled like it, light and dark at 1280x900, 390x844, 844x390 and 568x320");
+  console.log("footer: Privacy link after BrightLoop Lab, on screen, clickable and styled like it, light and dark at 1280x900, 390x844, 320x640, 844x390 and 568x320");
 }
 
 // --- usage events (lab#71) -------------------------------------------------------------

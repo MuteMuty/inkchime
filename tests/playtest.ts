@@ -1138,6 +1138,43 @@ async function liveLink(browser, name, viewport, phone) {
     }
   });
 
+  // lab#153: every quick tap of an arrow key is a letting go that spends the write budget. A
+  // stroke, undo or clear right after a run of them is still in the address bar at once.
+  await check(`${name} a reload right after a stroke, undo or clear that follows 12 quick tempo taps keeps that edit`, async () => {
+    for (const what of ["drawing a stroke", "undo", "clear"]) {
+      if (what !== "drawing a stroke") {
+        // Something to undo or clear, drawn with the budget full (a reload just before gives a fresh one).
+        const before = await hash();
+        await drawLine(page, 0.2, 0.5, rowCentre(2));
+        await followed(before, "a stroke before the taps");
+      }
+      await setTempo(page, 80);
+      await page.locator("#tempo").focus();
+      await page.waitForTimeout(1500);
+      await countWrites();
+      for (let i = 0; i < 12; i++) {
+        await page.keyboard.press("ArrowRight", { delay: 20 });
+        await page.waitForTimeout(60);
+      }
+      const now = await hook.song(page);
+      assert.equal(now.bpm, 92, "each tap should move the tempo by one");
+      const during = await writeTimes();
+      console.log(`${name}: ${during.length} address-bar writes during 12 quick tempo taps, then ${what}`);
+      assert.ok(during.length >= 8, `the taps should spend the write budget (${during.length} writes), or this check proves nothing`);
+      if (what === "drawing a stroke")
+        await reloadRightAfter("drawing a stroke after 12 quick tempo taps", () => drawLine(page, 0.3, 0.6, rowCentre(4)), (opened) => {
+          assert.equal(opened.bpm, now.bpm, "a reload right after the stroke lost the tempo tapped to");
+          assert.equal(opened.strokes.length, now.strokes.length + 1, "the stroke drawn just after the taps was dropped");
+        });
+      else
+        await reloadRightAfter(
+          `${what} after 12 quick tempo taps`,
+          () => (what === "undo" ? page.keyboard.press("Control+z") : page.locator("#clear").click()),
+          { ...now, strokes: what === "undo" ? now.strokes.slice(0, -1) : [] },
+        );
+    }
+  });
+
   await check(`${name} a tempo drag still waiting for idle is written when the tab is hidden`, async () => {
     for (const [what, hide] of [
       ["pagehide", () => page.evaluate(() => dispatchEvent(new Event("pagehide")))],

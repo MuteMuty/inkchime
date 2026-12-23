@@ -632,3 +632,100 @@ test("frantic dragging, drawing and undoing stays under Safari's 100 writes per 
   }
   assert.ok(most < 100, `${most} writes in the busiest 30 s`);
 });
+
+// --- an edit right after quick taps on the tempo (lab#153) --------------------------------
+// Each tap of an arrow key is a step and a letting go, and letting go borrows from the budget.
+// What the taps spent is not held against the next stroke, undo or clear.
+
+/** Tap an arrow key on the slider `times` times: a step, idle, letting go, idle. */
+function taps(t: ReturnType<typeof rig>, times: number, strokes: Stroke[], every = 80): void {
+  for (let i = 1; i <= times; i++) {
+    t.set({ bpm: 60 + (i % 60), strokes });
+    t.live.changed("tempo-drag");
+    t.tick(every / 2);
+    t.runDue();
+    t.live.changed("tempo");
+    t.tick(every / 2);
+    t.runDue();
+  }
+}
+/** The most writes in any 30 s. */
+function busiest(times: number[]): number {
+  let most = 0;
+  for (let i = 0; i < times.length; i++) {
+    let n = 0;
+    while (i + n < times.length && times[i + n] < times[i] + 30_000) n++;
+    most = Math.max(most, n);
+  }
+  return most;
+}
+
+for (const times of [8, 12, 60]) {
+  for (const [edit, after] of [
+    ["stroke", [...strokes3, line(400)]],
+    ["undo", strokes3.slice(0, 2)],
+    ["clear", []],
+  ] as [Edit, Stroke[]][]) {
+    test(`after ${times} quick arrow taps on the tempo ${edit} is written at once`, () => {
+      const t = rig(song(...strokes3));
+      t.live.start();
+      taps(t, times, strokes3);
+      const before = t.writes.length;
+      const now = { bpm: 60 + (times % 60), strokes: after };
+      t.set(now);
+      t.live.changed(edit);
+      assert.equal(t.writes.length, before + 1, "written synchronously, with no wait for the budget");
+      assert.deepEqual(songFromHash(t.writes.at(-1)!), now);
+      assert.equal(t.queue.length, 0, "nothing left waiting");
+    });
+  }
+}
+
+test("after quick arrow taps, a stroke and its undo are both written at once", () => {
+  const t = rig(song(...strokes3));
+  t.live.start();
+  taps(t, 60, strokes3);
+  const before = t.writes.length;
+  t.live.changed("stroke");
+  t.live.changed("undo");
+  assert.equal(t.writes.length, before + 2);
+  assert.equal(t.queue.length, 0);
+});
+
+test("continuous arrow taps, with and without edits between them, stay under Safari's 100 writes per 30 s", () => {
+  for (const every of [40, 80, 200]) {
+    for (const editEvery of [0, 1, 4, 25]) {
+      const t = rig(song(...strokes3));
+      t.live.start();
+      for (let i = 1; i <= 45_000 / every; i++) {
+        taps(t, 1, strokes3, every);
+        if (editEvery && i % editEvery === 0) t.live.changed(i % 2 ? "stroke" : "undo");
+      }
+      const most = busiest(t.times);
+      assert.ok(most < 100, `${most} writes in the busiest 30 s (a tap every ${every} ms, an edit every ${editEvery} taps)`);
+    }
+  }
+});
+
+test("a burst of edits after a long run of taps is still paced", () => {
+  const t = rig(song(...strokes3));
+  t.live.start();
+  taps(t, 400, strokes3);
+  const before = t.writes.length;
+  for (let i = 0; i < 30; i++) t.live.changed("undo");
+  assert.ok(t.writes.length - before <= BURST, `${t.writes.length - before} writes at once`);
+  assert.equal(t.queue.length, 1, "the last one waits for the budget");
+  assert.ok(busiest(t.times) < 100);
+});
+
+test("a tap while the browser refuses writes doesn't bring the retry forward", () => {
+  const t = rig(song(...strokes3));
+  t.live.start();
+  for (let i = 0; i < BURST; i++) t.live.changed("undo");
+  t.refuse(true);
+  t.live.changed("tempo");
+  assert.equal(t.refused(), 1);
+  taps(t, 5, strokes3); // 400 ms, less than the retry's wait
+  assert.equal(t.refused(), 1, "no extra try before the retry is due");
+  assert.equal(t.queue.length, 1);
+});

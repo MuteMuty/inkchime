@@ -414,6 +414,8 @@ input[type="range"]::-moz-range-thumb {
    keeps its height) in Inkchime's own size and inks. */
 .foot { padding: 0.2rem 1rem calc(0.6rem + env(safe-area-inset-bottom)); font-size: 0.78rem; }
 .foot p, .foot nav { color: var(--ink-dim); }
+/* Where the line doesn't fit (320px), it breaks before "Source", never inside "Source · Privacy". */
+.foot nav { white-space: nowrap; }
 .foot a { color: inherit; text-underline-offset: 2px; }
 @media (hover: hover) { .foot a:hover { color: var(--ink); } }
 

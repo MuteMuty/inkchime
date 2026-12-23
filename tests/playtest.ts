@@ -2008,7 +2008,6 @@ async function headerLab(browser) {
         return {
           text: a.textContent,
           tall,
-          overCanvas: document.elementFromPoint(x, document.querySelector("#canvas-wrap").getBoundingClientRect().top + 1) === a,
           inside: r.left >= 0 && r.right <= innerWidth && r.top >= 0,
           oneLine: a.getClientRects().length === 1,
           apart: items.every((b, i) => !i || b.left >= items[i - 1].right + 8),
@@ -2018,8 +2017,20 @@ async function headerLab(browser) {
       assert.equal(h.text, "BrightLoop Lab");
       assert.ok(h.inside && h.oneLine && h.apart, `the header's link should sit on one line beside the name, got ${JSON.stringify(h)}`);
       assert.ok(h.tagline < 30, "the tagline wraps");
-      assert.ok(h.tall >= (width > height && phone ? 34 : 43), `the link takes a tap over only ${h.tall}px of height`);
-      assert.equal(h.overCanvas, false, "the link's tap area reaches over the canvas");
+      assert.ok(h.tall >= (width > height && phone ? 34 : 44), `the link takes a tap over only ${h.tall}px of height`);
+      // Even where other font metrics make the header shorter, a press on the canvas under the link is the canvas's.
+      for (const shorter of [0, 4, 8]) {
+        const over = await link.evaluate((a, px) => {
+          const top = document.querySelector<HTMLElement>(".top");
+          top.style.marginBottom = `${-px}px`;
+          const r = a.getBoundingClientRect();
+          const y = document.querySelector("#canvas-wrap").getBoundingClientRect().top;
+          const over = [0.5, 1, 2, 4].filter((dy) => document.elementFromPoint(r.left + r.width / 2, y + dy) === a);
+          top.style.marginBottom = "";
+          return over;
+        }, shorter);
+        assert.deepEqual(over, [], `the link's tap area reaches over the canvas (header ${shorter}px shorter)`);
+      }
     });
     await noHorizontalOverflow(page, name, "header");
     await page.screenshot({ path: join(out, `${name}.png`) });

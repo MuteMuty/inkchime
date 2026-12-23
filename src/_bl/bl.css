@@ -49,6 +49,10 @@ button { cursor: pointer; }
   --text-item: 1.125rem;
   --text-contact: clamp(1.875rem, 0.5rem + 5.444vw, 5.5rem);
   --text-contact-phone: calc(0.125rem + 6.775vw);
+  --text-toy: 1.75rem;
+  --text-toy-sm: 1.25rem;
+  --text-toy-lg: 2.25rem;
+  --text-toy-phone: 1.6rem;
   --leading-display: 0.98;
   --leading-snug: 1.35;
   --leading-body: 1.55;
@@ -154,6 +158,16 @@ button { cursor: pointer; }
   --size-facts-label: 3.5rem;
   --size-textarea: 7rem;
   --size-field-select: 8rem;
+  --size-toy: 9.5rem;
+  --size-toy-sm: 6rem;
+  --size-toy-lg: 12rem;
+  --size-toy-reach: 1.75rem;
+  --size-toy-reach-sm: 1.125rem;
+  --size-toy-reach-lg: 2.25rem;
+  --size-toy-invite: 0.75rem;
+  --size-toy-invite-still: 0.25rem;
+  --size-toy-live-border: 2px;
+  --size-toy-phone: 8.5rem;
   --page: 73.75rem;
   --gutter: clamp(1.25rem, 5vw, 4.5rem);
   --section: clamp(7rem, 13vw, 12.5rem);
@@ -180,6 +194,7 @@ button { cursor: pointer; }
   --frame-unlit: 0.5;
   --frame-unlit-light: 0.8;
   --frame-side-dim-light: 0.95;
+  --frame-toy-drop: 0.6rem 1.6rem -0.6rem;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --dur-fast: 200ms;
   --dur-light: 1.4s;
@@ -187,10 +202,14 @@ button { cursor: pointer; }
   --dur-orbit: 140s;
   --dur-pan: 240s;
   --dur-turn: 250ms;
+  --dur-level: 70ms;
+  --dur-press: 80ms;
+  --dur-invite: 1.8s;
   --badge-h: 48px;
   --badge-h-min: 40px;
   --focus-width: 2px;
   --focus-offset: 4px;
+  --focus-offset-toy: 6px;
   --c-x-black: #000000;
   --c-x-white: #ffffff;
   --c-x-bezel: #050506;
@@ -361,7 +380,10 @@ a {
   text-underline-offset: 25%; /* of 1em: the reference's 0.25em */
   text-decoration-color: color-mix(in oklab, var(--c-ink) 32%, transparent);
 }
-a:hover { text-decoration-color: currentColor; }
+/* Hover only where the pointer hovers: a tap on a touch screen would leave it on. */
+@media (hover: hover) {
+  a:hover { text-decoration-color: currentColor; }
+}
 
 /* One focus ring everywhere: the star, instant, never animated. */
 :focus-visible {
@@ -505,8 +527,12 @@ hr {
   white-space: nowrap;
   cursor: pointer;
 }
-.bl-button:hover {
-  background: var(--c-x-action-hover, color-mix(in oklch, var(--c-action) 82%, var(--c-ink)));
+/* Only where the pointer hovers: a tap on a touch screen fires :hover and
+   leaves the pill in its hover colour until the next tap elsewhere. */
+@media (hover: hover) {
+  .bl-button:hover {
+    background: var(--c-x-action-hover, color-mix(in oklch, var(--c-action) 82%, var(--c-ink)));
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -558,9 +584,11 @@ hr {
   text-decoration: none;
   overflow-wrap: anywhere;
 }
-.bl-contact__mail:hover {
-  text-decoration: underline;
-  text-decoration-thickness: var(--size-underline-bold);
+@media (hover: hover) {
+  .bl-contact__mail:hover {
+    text-decoration: underline;
+    text-decoration-thickness: var(--size-underline-bold);
+  }
 }
 
 .bl-contact .bl-lead {
@@ -754,7 +782,9 @@ hr {
   rotate: 225deg;
   translate: 0 22.222%;
 }
-.bl-disclosures summary:hover::after { border-color: var(--c-ink); }
+@media (hover: hover) {
+  .bl-disclosures summary:hover::after { border-color: var(--c-ink); }
+}
 
 .bl-disclosures details > :is(p, ul) {
   max-width: var(--size-answer);
@@ -1068,15 +1098,19 @@ textarea.bl-field__control {
   color: var(--c-ink-2);
   text-decoration: none;
 }
-.bl-footer a:hover {
-  color: var(--c-ink);
-  text-decoration: underline;
+@media (hover: hover) {
+  .bl-footer a:hover {
+    color: var(--c-ink);
+    text-decoration: underline;
+  }
 }
 .bl-footer p a {
   text-decoration: underline;
   text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
 }
-.bl-footer p a:hover { text-decoration-color: currentColor; }
+@media (hover: hover) {
+  .bl-footer p a:hover { text-decoration-color: currentColor; }
+}
 
 .bl-footer__credit,
 .bl-footer__note {
@@ -1428,7 +1462,9 @@ textarea.bl-field__control {
   letter-spacing: var(--tracking-tight);
   text-decoration: none;
 }
-.bl-lab__projects a:hover { text-decoration: underline; }
+@media (hover: hover) {
+  .bl-lab__projects a:hover { text-decoration: underline; }
+}
 .bl-lab__projects p {
   color: var(--c-ink-2);
   font-size: var(--text-small);
@@ -1697,7 +1733,9 @@ textarea.bl-field__control {
   color: var(--c-ink-2);
   text-decoration: none;
 }
-.bl-nav__links a:hover { color: var(--c-ink); }
+@media (hover: hover) {
+  .bl-nav__links a:hover { color: var(--c-ink); }
+}
 
 @media (max-width: 760px) {
   .bl-nav { padding-top: var(--space-20); }
@@ -1778,8 +1816,10 @@ html:has(.bl-nav--pill) { scroll-padding-top: var(--space-80); }
   text-decoration: underline;
   text-underline-offset: 20%;
 }
-.bl-nav--pill .bl-nav__cta a:hover {
-  text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+@media (hover: hover) {
+  .bl-nav--pill .bl-nav__cta a:hover {
+    text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+  }
 }
 
 /* Sliding highlight behind the active section link, with a bright dot under it. */
@@ -1851,8 +1891,10 @@ html:has(.bl-nav--pill) { scroll-padding-top: var(--space-80); }
   color: var(--c-on-action);
   text-decoration: none;
 }
-.bl-nav--pill.is-compact > .bl-nav__bar .bl-nav__cta a:hover {
-  background: color-mix(in oklab, var(--c-action) 85%, var(--c-ink));
+@media (hover: hover) {
+  .bl-nav--pill.is-compact > .bl-nav__bar .bl-nav__cta a:hover {
+    background: color-mix(in oklab, var(--c-action) 85%, var(--c-ink));
+  }
 }
 .bl-nav--pill.is-compact > .bl-nav__bar .bl-nav__links a,
 .bl-nav__ghost .bl-nav__links a {
@@ -2616,6 +2658,119 @@ html:has(.bl-nav--pill) { scroll-padding-top: var(--space-80); }
 }
 }
 
+/* css/components/toy-button.css */
+@layer bl.components {
+/* bl-toy-button: a Lab toy's one main control, a big round button in the
+ * display font (Clapscale's Clap). Lab sites only: studio and product pages
+ * keep the one button style, bl-button, and check warns about this part there.
+ * One per toy. Works on <button type="button">; the label is a short verb.
+ *
+ *   .bl-toy-button           a 9.5rem circle on --c-action, --c-on-action text
+ *                            (8.5rem on phones up to 480px wide)
+ *   .bl-toy-button--sm/--lg  6rem / 12rem; the text and the level ring scale with it
+ *   --bl-toy-level           0 to 1, set by the toy's script (a microphone's level):
+ *                            a soft ring of the action colour grows around the button
+ *                            by up to --bl-toy-reach. Leave that much room around it
+ *   .bl-toy-button--live     running (listening, playing): paper fill, ink text and an
+ *                            action-colour border, not an outline, so the focus ring
+ *                            still shows. The label says how to stop ("Stop")
+ *   .bl-toy-button--invited  a ring that asks for the first press, pulsing; a still
+ *                            ring under reduced motion. Remove it after the first press
+ *   [aria-disabled="true"]   busy (asking for the microphone, measuring): dimmed, no
+ *                            press or hover. Never `disabled`: that drops keyboard
+ *                            focus to the page. The script ignores presses while busy
+ *
+ * Hover only where the pointer hovers (a tap would leave it on); :active
+ * presses it in; the focus ring sits 6px out.
+ */
+
+.bl-toy-button {
+  --bl-toy-level: 0;
+  --bl-toy-size: var(--size-toy);
+  --bl-toy-text: var(--text-toy);
+  --bl-toy-reach: var(--size-toy-reach);
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: var(--bl-toy-size);
+  height: var(--bl-toy-size);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--c-action);
+  color: var(--c-on-action);
+  font-family: var(--font-display);
+  font-size: var(--bl-toy-text);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: var(--tracking-section);
+  box-shadow: 0 0 0 calc(var(--bl-toy-level) * var(--bl-toy-reach)) color-mix(in oklab, var(--c-action) 18%, transparent),
+    0 var(--frame-toy-drop) var(--c-x-shade, color-mix(in oklab, var(--c-x-black) 36%, transparent));
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.bl-toy-button--sm {
+  --bl-toy-size: var(--size-toy-sm);
+  --bl-toy-text: var(--text-toy-sm);
+  --bl-toy-reach: var(--size-toy-reach-sm);
+}
+.bl-toy-button--lg {
+  --bl-toy-size: var(--size-toy-lg);
+  --bl-toy-text: var(--text-toy-lg);
+  --bl-toy-reach: var(--size-toy-reach-lg);
+}
+/* The default size steps down on a narrow phone (8.5rem), as Clapscale's did. */
+@media (max-width: 480px) {
+  .bl-toy-button:not(.bl-toy-button--sm, .bl-toy-button--lg) {
+    --bl-toy-size: var(--size-toy-phone);
+    --bl-toy-text: var(--text-toy-phone);
+  }
+}
+
+@media (hover: hover) {
+  .bl-toy-button:not(.bl-toy-button--live, [aria-disabled="true"]):hover {
+    background: color-mix(in oklab, var(--c-action) 88%, var(--c-ink));
+  }
+}
+.bl-toy-button:active:not([aria-disabled="true"]) { transform: scale(0.97); }
+.bl-toy-button:focus-visible {
+  outline: var(--focus-width) solid var(--c-focus);
+  outline-offset: var(--focus-offset-toy);
+}
+
+.bl-toy-button--live {
+  border: var(--size-toy-live-border) solid var(--c-action);
+  background: var(--c-paper-2);
+  color: var(--c-ink);
+}
+
+.bl-toy-button[aria-disabled="true"] {
+  cursor: progress;
+  opacity: 0.72;
+}
+
+.bl-toy-button--invited::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 var(--size-toy-invite-still) color-mix(in oklab, var(--c-action) 30%, transparent);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bl-toy-button {
+    transition: box-shadow var(--dur-level) linear, background-color var(--dur-fast) ease, transform var(--dur-press) ease;
+  }
+  .bl-toy-button--invited::after { animation: bl-toy-invite var(--dur-invite) ease-out infinite; }
+}
+@keyframes bl-toy-invite {
+  0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--c-action) 45%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 var(--size-toy-invite) color-mix(in oklab, var(--c-action) 0%, transparent); }
+}
+}
+
 /* css/components/video.css */
 @layer bl.components {
 /* bl-video: a muted looping clip with its poster (spec part 26). Put it inside a
@@ -2662,7 +2817,9 @@ html:has(.bl-nav--pill) { scroll-padding-top: var(--space-80); }
   -webkit-backdrop-filter: blur(var(--space-xs));
   backdrop-filter: blur(var(--space-xs));
 }
-.bl-video__play:hover { border-color: var(--c-ink-2); }
+@media (hover: hover) {
+  .bl-video__play:hover { border-color: var(--c-ink-2); }
+}
 .bl-video__play svg {
   width: var(--size-icon);
   height: var(--size-icon);

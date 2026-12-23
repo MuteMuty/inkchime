@@ -2,14 +2,14 @@
   "breza": {
     "name": "Breza",
     "oneLiner": "Breza is a private quit vaping app for iPhone and Android.",
-    "statusLine": "On Google Play. Coming soon to the App Store.",
+    "statusLine": "On the App Store and Google Play.",
     "kind": "app",
     "platforms": ["iphone", "android"],
     "theme": "breza",
     "glow": "#e07a55",
     "page": "https://breza-app.com/",
     "stores": {
-      "appStore": { "status": "coming-soon", "badge": "app-store" },
+      "appStore": { "id": "6825366312", "status": "live", "badge": "app-store" },
       "googlePlay": { "id": "com.brightloopapps.breza", "status": "live" }
     }
   },

@@ -1,17 +1,17 @@
 {
-  "version": "1.2.1",
+  "version": "1.3.0",
   "theme": "inkchime",
   "scopedThemes": [],
   "files": {
-    "VERSION": "6cf4e084b47f33c9b02ef79279d157833868f8f70514169a768be353ee328fea",
+    "VERSION": "64d23f858ef51b0f996e4966d4e27c0371b437e2d2787890b1f7ad22d4ec5663",
     "badges/app-store-black.svg": "a26fc5b38380272c92e9019a2eb8b45542a66814b3e2b203772db8904b9fb99f",
     "badges/app-store-white.svg": "056de2f81ff61b778a0c192dbb098f9b0416e7e8f79b119e43d11248155e597f",
     "badges/google-play.png": "f72611e2df8e88204009fd896d05d5e8e83c77009c63943bbffa169559934849",
     "badges/mac-app-store-black.svg": "15111cd04380b58d95307dcb07f0b6b06304dbc7504c57fd9cdbf0a2f78e3a92",
     "badges/mac-app-store-white.svg": "fa6af5e89e1e27ff87812badd61a519da9433a0c8940856dc0ab55452b9a5a03",
-    "bl-parts.css": "112c40012bcf93973f9f648b6f6d34fe25a92380f275d90e1b702d90c266cea7",
-    "bl.css": "8499e087a297a0e92adcc3584e69a802ee460f4bfb659d706ba3cba81a079dde",
-    "catalog.json": "b262bcd3ebc7bdf79972bf4c31018ec29fd108c2e54b3aa1d2fb3a39d5aab220",
+    "bl-parts.css": "21d35e900a5ef4239a62b26326826ae85b4c8420908edbec02c988a16ee1590d",
+    "bl.css": "43f3eff7c1764f2210e1aea1c3f060efdd57e5da7c15787e914e8a83a26cbe39",
+    "catalog.json": "8a74e94c42f674ff6be6a651fdf3e6496a284e1be65a71b5bee30321f447fc1a",
     "components/motion.js": "b8d2918704202729176b4235fb0f4bc939d343eb47ff1135e8a44c542c94c342",
     "components/nav.js": "8f7b85aa6794b8a652772d41e47c8775e423667809580ec01e8a5809670499dd",
     "components/video.js": "ce5ecabeac3bed2223f66996994b543d806fb91dfe6c716b5cb66221dbd70ae9",
@@ -45,7 +45,7 @@
     "tools/lib/rules/meta.mjs": "98f47876e774da87ec30a2bc70dd1a095ec4615a4217875da20a667a68394632",
     "tools/lib/rules/names.mjs": "ea41dea11e533a1cc6d3828b5c8f00e8798b210cdfcca5ec0924502603b1201e",
     "tools/lib/rules/origins.mjs": "2e57b7a5e92c43d76e3e71e0ae4edb6009d6bd1565b4f1473b71952d80074ac3",
-    "tools/lib/rules/parts.mjs": "78565b2e4c23cc765c558d927ead755f297fe4921f0c5316e0d42797d2fd1056",
+    "tools/lib/rules/parts.mjs": "ad284f23fbf32dc489e6a2dae59da884b044227638fbd5128d43213552f94e59",
     "tools/lib/rules/raw-colours.mjs": "90467db690784c4e727b49c3be11e1d4791f48a3462aedd7866aa330b11d14b0",
     "tools/lib/rules/vendored.mjs": "7d14f06ecbc55e184a3598b799b0e09ae652038a28f742478e289b003019d691"
   }

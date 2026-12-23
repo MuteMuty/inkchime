@@ -37,10 +37,13 @@ export const writesAtOnce = (edit: Edit): boolean => edit !== "tempo-drag";
 /**
  * Letting go of the tempo slider (pointer or key) ends a drag whose idle writes may have
  * spent the budget, and a reload right after it must still open the tempo it was let go
- * at (lab#45). So it may borrow from the budget: it writes at once, and the writes after
- * it wait until the budget is back in credit.
+ * at (lab#45). So it may borrow from the budget and write at once. What it and the drag
+ * spend is not held against the stroke, undo or clear after it (see `SPARE`).
  */
 export const endsDrag = (edit: Edit): boolean => edit === "tempo";
+
+/** The tempo slider's own edits: a drag, and letting go. */
+const fromSlider = (edit: Edit): boolean => !writesAtOnce(edit) || endsDrag(edit);
 
 /** Run `run` at some quiet moment, no sooner than `delayMs` from now; returns a function that cancels it. */
 export type Schedule = (run: () => void, delayMs?: number) => () => void;
@@ -54,11 +57,16 @@ export type Schedule = (run: () => void, delayMs?: number) => () => void;
  */
 export const BURST = 5;
 export const REFILL_MS = 350;
-/**
- * How far letting go may borrow. Over any 30 s that is at most BURST + BORROW + 30000 /
- * REFILL_MS (about 96) writes, still under Safari's 100.
- */
+/** How far letting go may borrow. */
 export const BORROW = BURST;
+/**
+ * How much further the edits after it may borrow: every quick tap of an arrow key on the
+ * slider is a letting go, and a run of them borrows all it may, but a stroke and its undo
+ * right after still write at once (lab#153). They may only borrow what the slider spent:
+ * edits alone never get more than `BURST` at once. Over any 30 s all of it is at most BURST +
+ * BORROW + SPARE + 30000 / REFILL_MS (97) writes, still under Safari's 100.
+ */
+export const SPARE = 2;
 /**
  * A tempo drag's idle writes never spend the budget below this, so the edits right after a
  * drag of any length still write at once (lab#69): letting go, a stroke and its undo. The
@@ -87,9 +95,12 @@ export class LiveLink {
   /** The browser refused the last write; the next one waits for a retry or flush. */
   private refused = false;
   private cancel: (() => void) | null = null;
-  /** How low the waiting write may spend the budget: `RESERVE` if only a drag waits, else 0. */
-  private floor = 0;
+  /** The edit the waiting write is for: of those that joined it, the one that may write soonest. */
+  private waiting: Edit = "stroke";
+  /** The write budget: every write spends it. Below 0 is borrowed. */
   private tokens = BURST;
+  /** What the budget would hold had the tempo slider spent none of it: only the other edits spend this. */
+  private edits = BURST;
   private filled: number;
 
   constructor(deps: LiveLinkDeps) {
@@ -113,13 +124,13 @@ export class LiveLink {
    * The song changed. Before Share this does nothing. After it, a discrete edit is
    * written now (see `writesAtOnce`) if the write budget allows (letting go of the
    * tempo may borrow from it, see `endsDrag`); a drag, or an edit in a burst past the
-   * budget, leaves one write waiting for later. A drag's write leaves `RESERVE` in the budget.
+   * budget, leaves one write waiting for later (see `wait` for what each edit may spend).
    */
   changed(edit: Edit): void {
     if (!this.on) return;
-    if (!writesAtOnce(edit)) return this.later(0, RESERVE);
-    if (!this.refused && this.take(endsDrag(edit) ? -BORROW : 0)) return this.sync();
-    this.later(this.refused ? 0 : this.untilToken(0), 0);
+    if (!writesAtOnce(edit)) return this.later(0, edit);
+    if (!this.refused && this.take(edit)) return this.sync();
+    this.later(this.refused ? 0 : this.wait(edit), edit);
   }
 
   /**
@@ -149,7 +160,7 @@ export class LiveLink {
       this.deps.write(hash);
     } catch {
       this.refused = true;
-      this.later(RETRY_MS, 0);
+      this.later(RETRY_MS, "stroke");
       return;
     }
     this.refused = false;
@@ -157,20 +168,21 @@ export class LiveLink {
   }
 
   /**
-   * Keep one write for later that may spend the budget down to `floor`. If one is already
-   * waiting, the lower floor wins and sets the wait: an edit never waits for a drag's reserve.
+   * Keep one write for later, for `edit`. If one is already waiting, the edit that may write
+   * sooner sets the wait: an edit never waits for a drag's reserve. A retry after a refusal
+   * keeps its own time.
    */
-  private later(delayMs: number, floor: number): void {
+  private later(delayMs: number, edit: Edit): void {
     if (this.cancel) {
-      if (floor >= this.floor) return;
+      if (this.refused || this.wait(edit) >= this.wait(this.waiting)) return;
       this.cancel();
     }
-    this.floor = floor;
+    this.waiting = edit;
     this.cancel = this.deps.schedule(() => {
       this.cancel = null;
       // A retry after a refusal goes straight to the browser; anything else waits its turn.
-      if (this.refused || this.take(this.floor)) this.sync();
-      else this.later(this.untilToken(this.floor), this.floor);
+      if (this.refused || this.take(this.waiting)) this.sync();
+      else this.later(this.wait(this.waiting), this.waiting);
     }, delayMs);
   }
 
@@ -178,21 +190,30 @@ export class LiveLink {
     const t = this.now();
     const gained = (t - this.filled) / REFILL_MS;
     this.tokens = Math.min(BURST, this.tokens + gained);
+    this.edits = Math.min(BURST, this.edits + gained);
     this.filled = t;
   }
 
-  /** Spend one write, unless that would leave the budget below `floor`. */
-  private take(floor = 0): boolean {
-    this.refill();
-    if (this.tokens - 1 < floor) return false;
+  /** Spend one write on `edit`, unless it has to wait. */
+  private take(edit: Edit): boolean {
+    if (this.wait(edit) > 0) return false;
     this.tokens -= 1;
+    if (!fromSlider(edit)) this.edits -= 1;
     return true;
   }
 
-  /** How long until one write can be spent without leaving the budget below `floor`. */
-  private untilToken(floor: number): number {
+  /**
+   * How long until `edit` may be written. A drag leaves `RESERVE` in the budget and letting go
+   * borrows up to `BORROW`. Any other edit waits only for the edits before it, not for what
+   * the slider spent, as long as the whole budget is borrowed no further than `SPARE` past that.
+   */
+  private wait(edit: Edit): number {
     this.refill();
-    const short = floor + 1 - this.tokens;
+    const short = !writesAtOnce(edit)
+      ? RESERVE + 1 - this.tokens
+      : endsDrag(edit)
+        ? 1 - BORROW - this.tokens
+        : Math.max(1 - this.edits, 1 - BORROW - SPARE - this.tokens);
     return short <= 0 ? 0 : Math.ceil(short * REFILL_MS);
   }
 }

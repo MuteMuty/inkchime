@@ -91,10 +91,12 @@ body {
 .brand .bl-nav__mark { gap: inherit; color: inherit; font: inherit; letter-spacing: inherit; text-decoration: none; }
 .tagline { margin: 0; color: var(--ink-dim); font-size: 0.9rem; }
 .top .bl-nav__links { margin-left: auto; align-self: center; white-space: nowrap; }
-/* A finger's worth of room (44px) around the link's words, without a taller header and never over the
-   canvas, where it would take the start of a stroke. */
+/* A finger's worth of room (44px or more) around the link's words, without a taller header. Without the
+   nav's z-index the canvas's part of the page, later in the document, lies over whatever reaches past the
+   header, however the fonts fall, so the link never takes the start of a stroke. */
+.top { z-index: auto; }
 .top .bl-nav__back a { position: relative; }
-.top .bl-nav__back a::after { content: ""; position: absolute; inset: -15px calc(var(--space-sm) * -1) -12px; }
+.top .bl-nav__back a::after { content: ""; position: absolute; inset: calc(var(--space-md) * -1) calc(var(--space-sm) * -1); }
 
 /* ---- the canvas ---- */
 
@@ -463,7 +465,6 @@ input[type="range"]::-moz-range-thumb {
     padding-right: env(safe-area-inset-right);
   }
   .top { grid-area: top; padding: 0.4rem 0.9rem 0.3rem; padding-top: max(0.4rem, env(safe-area-inset-top)); }
-  .top .bl-nav__back a::after { top: -10px; bottom: -8px; }
   .brand { font-size: 1.3rem; }
   .mark { width: 1.4rem; height: 1.4rem; }
   .stage { grid-area: stage; min-height: 200px; padding: 0 0 0 8px; }

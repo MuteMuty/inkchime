@@ -22,7 +22,7 @@ import { gunzipSync } from "node:zlib";
 import assert from "node:assert/strict";
 
 const base = process.argv[2];
-/** The nav's links to the Lab and the source (bl-nav__links): the Tab stops before the canvas where they show (from 761px wide). */
+/** The nav's links to the Lab and the source (bl-nav__links): the Tab stops before the canvas. Phones show only the Lab's (bl-nav__back). */
 const navLinks = (page) => page.evaluate(() => [...document.querySelectorAll(".bl-nav a")].filter((a) => a.checkVisibility()).length);
 if (!base) {
   console.error("usage: node tests/playtest.ts <baseUrl>");
@@ -1958,6 +1958,50 @@ async function likesQuiet(browser, mode) {
   await context.close();
 }
 
+// --- the header's link back to the Lab (lab#155) -------------------------------------
+// On phones the canvas fills the screen and the footer is easy to miss, so the header keeps its link to the Lab.
+async function headerLab(browser) {
+  for (const [width, height] of [[320, 640], [360, 740], [390, 844], [430, 932], [568, 320], [667, 375], [780, 360], [844, 390], [1280, 900]]) {
+    const name = `header-${width}x${height}`;
+    const phone = width < 1000;
+    const { page, context, ok } = await openPage(browser, name, phone ? { viewport: { width, height }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width, height } });
+    if (!ok) {
+      await context.close();
+      continue;
+    }
+    await check(`${name} link to the Lab`, async () => {
+      const link = page.locator(`.bl-nav a[href="${LAB}/"]`);
+      assert.equal(await link.count(), 1, "the header should have one link to the Lab");
+      assert.ok(await link.isVisible(), "the header's link to the Lab is hidden");
+      const h = await link.evaluate((a) => {
+        const r = a.getBoundingClientRect();
+        const x = r.left + r.width / 2;
+        const y = r.top + r.height / 2;
+        let tall = 0;
+        for (let dy = -30; dy <= 30; dy++) if (document.elementFromPoint(x, y + dy) === a) tall++;
+        const items = [...document.querySelectorAll(".top .brand, .top .tagline, .top li")].map((e) => e.getBoundingClientRect()).filter((b) => b.width);
+        return {
+          text: a.textContent,
+          tall,
+          overCanvas: document.elementFromPoint(x, document.querySelector("#canvas-wrap").getBoundingClientRect().top + 1) === a,
+          inside: r.left >= 0 && r.right <= innerWidth && r.top >= 0,
+          oneLine: a.getClientRects().length === 1,
+          apart: items.every((b, i) => !i || b.left >= items[i - 1].right + 8),
+          tagline: document.querySelector(".tagline").getBoundingClientRect().height,
+        };
+      });
+      assert.equal(h.text, "BrightLoop Lab");
+      assert.ok(h.inside && h.oneLine && h.apart, `the header's link should sit on one line beside the name, got ${JSON.stringify(h)}`);
+      assert.ok(h.tagline < 30, "the tagline wraps");
+      assert.ok(h.tall >= (width > height && phone ? 34 : 43), `the link takes a tap over only ${h.tall}px of height`);
+      assert.equal(h.overCanvas, false, "the link's tap area reaches over the canvas");
+    });
+    await noHorizontalOverflow(page, name, "header");
+    await page.screenshot({ path: join(out, `${name}.png`) });
+    await context.close();
+  }
+}
+
 // --- the footer's Privacy link (lab#71) ----------------------------------------------
 // After "Made by Erik Pahor at BrightLoop Lab.", styled like the footer's other links, on screen and
 // clickable in light and dark, at desktop and phone sizes and held sideways (where the footer sits
@@ -2279,6 +2323,7 @@ try {
   await sliderNames(browser, "slider-names-desktop", { width: 1280, height: 900 }, false);
   await sliderFocus(browser);
   for (const mode of ["resting", "down", "slow"]) await likesQuiet(browser, mode);
+  await headerLab(browser);
   await footerPrivacy(browser);
   await analyticsFlow(browser);
 } finally {

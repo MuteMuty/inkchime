@@ -550,10 +550,13 @@ async function playInvite(browser, name, ctxOptions, colorScheme, tapOrClick, sh
       assert.ok(pill.height < 80, `the invite is ${pill.height}px tall`);
       // The hint for an empty canvas stays out of the way.
       assert.equal(await page.locator("#hint").evaluate((el) => el.classList.contains("gone")), true);
-      // Play pulses, unless motion is reduced.
-      assert.equal(await page.locator("#play").evaluate((el) => getComputedStyle(el).animationName), "invite-ring");
+      // Play (the shared toy button) pulses its ring, unless motion is reduced; then the ring stays still.
+      const ring = () => page.locator("#play").evaluate((el) => { const a = getComputedStyle(el, "::after"); return { animation: a.animationName, shadow: a.boxShadow }; });
+      assert.equal((await ring()).animation, "bl-toy-invite");
       await page.emulateMedia({ reducedMotion: "reduce" });
-      assert.equal(await page.locator("#play").evaluate((el) => getComputedStyle(el).animationName), "none", "the pulse ignores reduced motion");
+      const still = await ring();
+      assert.equal(still.animation, "none", "the pulse ignores reduced motion");
+      assert.match(still.shadow, / 4px$/, "under reduced motion the invite is a still 4px ring");
       await page.emulateMedia({ reducedMotion: "no-preference" });
     });
     await noHorizontalOverflow(page, `${name} (invite)`, "invited");

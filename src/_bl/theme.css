@@ -16,6 +16,9 @@
   --c-x-c1: #cf4f33;
   --c-x-c2: #23836a;
   --c-x-c3: #a97800;
+  --c-x-panel: rgba(252, 249, 242, 0.92);
+  --c-x-grid: rgba(38, 35, 31, 0.07);
+  --c-x-band: rgba(38, 35, 31, 0.04);
   --unlit: var(--frame-unlit-light);
   --side-dim: var(--frame-side-dim-light);
   --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
@@ -40,6 +43,9 @@
     --c-x-c1: #ff9d82;
     --c-x-c2: #6fd6b5;
     --c-x-c3: #f0c35e;
+    --c-x-panel: rgba(28, 31, 39, 0.92);
+    --c-x-grid: rgba(236, 230, 218, 0.07);
+    --c-x-band: rgba(236, 230, 218, 0.04);
     --unlit: var(--frame-unlit);
     --side-dim: var(--frame-side-dim);
   }
@@ -61,6 +67,9 @@
   --c-x-c1: #cf4f33;
   --c-x-c2: #23836a;
   --c-x-c3: #a97800;
+  --c-x-panel: rgba(252, 249, 242, 0.92);
+  --c-x-grid: rgba(38, 35, 31, 0.07);
+  --c-x-band: rgba(38, 35, 31, 0.04);
   --unlit: var(--frame-unlit-light);
   --side-dim: var(--frame-side-dim-light);
   color-scheme: light;
@@ -82,6 +91,9 @@
   --c-x-c1: #ff9d82;
   --c-x-c2: #6fd6b5;
   --c-x-c3: #f0c35e;
+  --c-x-panel: rgba(28, 31, 39, 0.92);
+  --c-x-grid: rgba(236, 230, 218, 0.07);
+  --c-x-band: rgba(236, 230, 218, 0.04);
   --unlit: var(--frame-unlit);
   --side-dim: var(--frame-side-dim);
   color-scheme: dark;

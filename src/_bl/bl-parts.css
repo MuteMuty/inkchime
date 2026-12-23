@@ -7,27 +7,27 @@
 @scope (:not(html, body):is([class^="bl-"], [class*=" bl-"])) {
 /* A small modern reset. Lowest layer: everything else overrides it. */
 
-*, *::before, *::after { box-sizing: border-box; }
+*:where(:scope, :scope *), *:where(:scope, :scope *)::before, *:where(:scope, :scope *)::after { box-sizing: border-box; }
 
-html {
+html:where(:scope, :scope *) {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   overflow-x: clip;
 }
-body {
+body:where(:scope, :scope *) {
   margin: 0;
   overflow-x: clip;
 }
 
-h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd, pre { margin: 0; }
+h1:where(:scope, :scope *), h2:where(:scope, :scope *), h3:where(:scope, :scope *), h4:where(:scope, :scope *), h5:where(:scope, :scope *), h6:where(:scope, :scope *), p:where(:scope, :scope *), figure:where(:scope, :scope *), blockquote:where(:scope, :scope *), dl:where(:scope, :scope *), dd:where(:scope, :scope *), pre:where(:scope, :scope *) { margin: 0; }
 
-img, picture, video, canvas, svg { display: block; max-width: 100%; }
-img, video { height: auto; }
+img:where(:scope, :scope *), picture:where(:scope, :scope *), video:where(:scope, :scope *), canvas:where(:scope, :scope *), svg:where(:scope, :scope *) { display: block; max-width: 100%; }
+img:where(:scope, :scope *), video:where(:scope, :scope *) { height: auto; }
 
-input, button, textarea, select { font: inherit; color: inherit; }
-button { cursor: pointer; }
+input:where(:scope, :scope *), button:where(:scope, :scope *), textarea:where(:scope, :scope *), select:where(:scope, :scope *) { font: inherit; color: inherit; }
+button:where(:scope, :scope *) { cursor: pointer; }
 
-[hidden] { display: none !important; }
+[hidden]:where(:scope, :scope *) { display: none !important; }
 }
 
 [hidden] { display: none !important; }
@@ -172,6 +172,9 @@ button { cursor: pointer; }
   --size-toy-invite-still: 0.25rem;
   --size-toy-live-border: 2px;
   --size-toy-phone: 8.5rem;
+  --size-toy-pill: 2.75rem;
+  --size-toy-pill-min: 6.4rem;
+  --size-toy-reach-pill: 0.5rem;
   --page: 73.75rem;
   --gutter: clamp(1.25rem, 5vw, 4.5rem);
   --section: clamp(7rem, 13vw, 12.5rem);
@@ -290,12 +293,12 @@ button { cursor: pointer; }
 /* The html background is the far end of the page: the paper, or a theme's
    page-end (--c-x-page-end, the lab's dusk) where the page fades into a
    gradient, so overscroll and short pages show no seam under it. */
-html {
+html:where(:scope, :scope *) {
   background: var(--c-x-page-end, var(--c-paper));
   color: var(--c-ink);
 }
 
-body {
+body:where(:scope, :scope *) {
   background: var(--c-paper);
   color: var(--c-ink);
   font-family: var(--font-body);
@@ -311,7 +314,7 @@ body {
    takes the theme's ink and body face, not the ones inherited from the page.
    It also drops the page theme's button hover (the studio's white): theme CSS
    is unlayered, so a theme that sets its own --c-x-action-hover still wins. */
-[data-theme] {
+[data-theme]:where(:scope, :scope *) {
   --c-x-action-hover: initial;
   color: var(--c-ink);
   font-family: var(--font-body);
@@ -319,18 +322,18 @@ body {
 
 /* Headings take their face and size from the shared type classes below; a bare
    heading is Geist 600, the reference's small heading (line height 1.3). */
-h1, h2, h3, h4 {
+h1:where(:scope, :scope *), h2:where(:scope, :scope *), h3:where(:scope, :scope *), h4:where(:scope, :scope *) {
   font-weight: 600;
   line-height: var(--leading-subhead);
   text-wrap: balance;
   overflow-wrap: break-word;
   min-width: 0;
 }
-p, li, dd, figcaption { text-wrap: pretty; }
+p:where(:scope, :scope *), li:where(:scope, :scope *), dd:where(:scope, :scope *), figcaption:where(:scope, :scope *) { text-wrap: pretty; }
 
 /* ── Type ───────────────────────────────────────────────────────────────── */
 
-.bl-display {
+.bl-display:where(:scope, :scope *) {
   color: var(--c-ink);
   font-family: var(--font-display);
   font-size: var(--text-display);
@@ -340,7 +343,7 @@ p, li, dd, figcaption { text-wrap: pretty; }
   text-wrap: balance;
 }
 
-.bl-heading {
+.bl-heading:where(:scope, :scope *) {
   color: var(--c-ink);
   font-family: var(--font-display);
   font-size: var(--text-section);
@@ -350,7 +353,7 @@ p, li, dd, figcaption { text-wrap: pretty; }
   text-wrap: balance;
 }
 
-.bl-title {
+.bl-title:where(:scope, :scope *) {
   color: var(--c-ink);
   font-family: var(--font-display);
   font-size: var(--text-title);
@@ -360,7 +363,7 @@ p, li, dd, figcaption { text-wrap: pretty; }
   text-wrap: balance;
 }
 
-.bl-lead {
+.bl-lead:where(:scope, :scope *) {
   color: var(--c-ink-2);
   font-size: var(--text-lead);
   line-height: var(--leading-lead);
@@ -368,17 +371,17 @@ p, li, dd, figcaption { text-wrap: pretty; }
   text-wrap: pretty;
 }
 
-.bl-link {
+.bl-link:where(:scope, :scope *) {
   color: var(--c-ink);
   font-size: var(--text-link);
   font-weight: 500;
 }
 
-.bl-nowrap { white-space: nowrap; }
+.bl-nowrap:where(:scope, :scope *) { white-space: nowrap; }
 
 /* ── Links: ink text, a 1px underline at 32% that turns solid on hover ──── */
 
-a {
+a:where(:scope, :scope *) {
   color: var(--c-link);
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -387,26 +390,26 @@ a {
 }
 /* Hover only where the pointer hovers: a tap on a touch screen would leave it on. */
 @media (hover: hover) {
-  a:hover { text-decoration-color: currentColor; }
+  a:hover:where(:scope, :scope *) { text-decoration-color: currentColor; }
 }
 
 /* One focus ring everywhere: the star, instant, never animated. */
-:focus-visible {
+:focus-visible:where(:scope, :scope *) {
   outline: var(--focus-width) solid var(--c-focus);
   outline-offset: var(--focus-offset);
   border-radius: var(--radius-focus);
 }
 
-::selection { background: color-mix(in oklch, var(--c-decor) 45%, transparent); color: var(--c-ink); }
+:where(:scope, :scope *)::selection { background: color-mix(in oklch, var(--c-decor) 45%, transparent); color: var(--c-ink); }
 
-strong, b { font-weight: 500; color: var(--c-ink); }
+strong:where(:scope, :scope *), b:where(:scope, :scope *) { font-weight: 500; color: var(--c-ink); }
 
-code {
+code:where(:scope, :scope *) {
   font-size: 90%;
   overflow-wrap: anywhere;
 }
 
-hr {
+hr:where(:scope, :scope *) {
   height: 0;
   margin: 0;
   border: 0;
@@ -415,16 +418,16 @@ hr {
 
 /* ── Layout ─────────────────────────────────────────────────────────────── */
 
-.bl-wrap {
+.bl-wrap:where(:scope, :scope *) {
   width: min(100% - 2 * var(--gutter), var(--page));
   margin-inline: auto;
 }
 
-.bl-section { padding-block-start: var(--section); }
+.bl-section:where(:scope, :scope *) { padding-block-start: var(--section); }
 
 /* ── Accessibility helpers ──────────────────────────────────────────────── */
 
-.bl-skip {
+.bl-skip:where(:scope, :scope *) {
   position: absolute;
   top: var(--space-md);
   left: var(--space-md);
@@ -436,9 +439,9 @@ hr {
   text-decoration: none;
   transform: translateY(calc(-100% - var(--space-xl))); /* fully above the page, no sliver at the top edge */
 }
-.bl-skip:focus-visible { transform: none; }
+.bl-skip:focus-visible:where(:scope, :scope *) { transform: none; }
 
-.bl-visually-hidden {
+.bl-visually-hidden:where(:scope, :scope *) {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -453,14 +456,14 @@ hr {
 /* ── Phones ─────────────────────────────────────────────────────────────── */
 
 @media (max-width: 600px) {
-  body { font-size: var(--text-body-phone); }
+  body:where(:scope, :scope *) { font-size: var(--text-body-phone); }
 }
 
 /* ── Motion ─────────────────────────────────────────────────────────────── */
 
 @media (prefers-reduced-motion: no-preference) {
-  html { scroll-behavior: smooth; }
-  a { transition: text-decoration-color var(--dur-fast) ease; }
+  html:where(:scope, :scope *) { scroll-behavior: smooth; }
+  a:where(:scope, :scope *) { transition: text-decoration-color var(--dur-fast) ease; }
 }
 }
 }
@@ -2680,6 +2683,9 @@ html:has(.bl-nav--pill) { scroll-padding-top: var(--space-80); }
  *   .bl-toy-button--live     running (listening, playing): paper fill, ink text and an
  *                            action-colour border, not an outline, so the focus ring
  *                            still shows. The label says how to stop ("Stop")
+ *   .bl-toy-button--pill     a 44px pill in the font around it, for a main control that
+ *                            sits in a row of other controls (Inkchime's Play), with
+ *                            room for an icon beside the label
  *   .bl-toy-button--invited  a ring that asks for the first press, pulsing; a still
  *                            ring under reduced motion. Remove it after the first press
  *   [aria-disabled="true"]   busy (asking for the microphone, measuring): dimmed, no
@@ -2688,6 +2694,13 @@ html:has(.bl-nav--pill) { scroll-padding-top: var(--space-80); }
  *
  * Hover only where the pointer hovers (a tap would leave it on); :active
  * presses it in; the focus ring sits 6px out.
+ *
+ * Colour hooks, set on the button or an ancestor, only ever to theme tokens or
+ * mixes of them, when the toy's main control isn't in the action colour
+ * (Inkchime's Play is ink on paper):
+ *   --bl-toy-fill      the fill, rings and live border (default --c-action)
+ *   --bl-toy-on-fill   the label (default --c-on-action)
+ *   --bl-toy-hover     the fill under a hovering pointer (default: the fill 12% towards the ink)
  */
 
 .bl-toy-button {
@@ -2703,14 +2716,14 @@ html:has(.bl-nav--pill) { scroll-padding-top: var(--space-80); }
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--c-action);
-  color: var(--c-on-action);
+  background: var(--bl-toy-fill, var(--c-action));
+  color: var(--bl-toy-on-fill, var(--c-on-action));
   font-family: var(--font-display);
   font-size: var(--bl-toy-text);
   font-weight: 600;
   line-height: 1;
   letter-spacing: var(--tracking-section);
-  box-shadow: 0 0 0 calc(var(--bl-toy-level) * var(--bl-toy-reach)) color-mix(in oklab, var(--c-action) 18%, transparent),
+  box-shadow: 0 0 0 calc(var(--bl-toy-level) * var(--bl-toy-reach)) color-mix(in oklab, var(--bl-toy-fill, var(--c-action)) 18%, transparent),
     0 var(--frame-toy-drop) var(--c-x-shade, color-mix(in oklab, var(--c-x-black) 36%, transparent));
   cursor: pointer;
   touch-action: manipulation;
@@ -2726,9 +2739,28 @@ html:has(.bl-nav--pill) { scroll-padding-top: var(--space-80); }
   --bl-toy-text: var(--text-toy-lg);
   --bl-toy-reach: var(--size-toy-reach-lg);
 }
+.bl-toy-button--pill {
+  --bl-toy-reach: var(--size-toy-reach-pill);
+  display: inline-flex;
+  justify-content: center;
+  gap: var(--space-xs);
+  width: auto;
+  height: auto;
+  min-width: var(--size-toy-pill-min);
+  min-height: var(--size-toy-pill);
+  padding: 0 var(--space-md);
+  border-radius: var(--radius-pill);
+  /* No drop: it sits flat in its row. */
+  box-shadow: 0 0 0 calc(var(--bl-toy-level) * var(--bl-toy-reach)) color-mix(in oklab, var(--bl-toy-fill, var(--c-action)) 18%, transparent);
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+}
 /* The default size steps down on a narrow phone (8.5rem), as Clapscale's did. */
 @media (max-width: 480px) {
-  .bl-toy-button:not(.bl-toy-button--sm, .bl-toy-button--lg) {
+  .bl-toy-button:not(.bl-toy-button--sm, .bl-toy-button--lg, .bl-toy-button--pill) {
     --bl-toy-size: var(--size-toy-phone);
     --bl-toy-text: var(--text-toy-phone);
   }
@@ -2736,7 +2768,7 @@ html:has(.bl-nav--pill) { scroll-padding-top: var(--space-80); }
 
 @media (hover: hover) {
   .bl-toy-button:not(.bl-toy-button--live, [aria-disabled="true"]):hover {
-    background: color-mix(in oklab, var(--c-action) 88%, var(--c-ink));
+    background: var(--bl-toy-hover, color-mix(in oklab, var(--bl-toy-fill, var(--c-action)) 88%, var(--c-ink)));
   }
 }
 .bl-toy-button:active:not([aria-disabled="true"]) { transform: scale(0.97); }
@@ -2746,7 +2778,7 @@ html:has(.bl-nav--pill) { scroll-padding-top: var(--space-80); }
 }
 
 .bl-toy-button--live {
-  border: var(--size-toy-live-border) solid var(--c-action);
+  border: var(--size-toy-live-border) solid var(--bl-toy-fill, var(--c-action));
   background: var(--c-paper-2);
   color: var(--c-ink);
 }
@@ -2761,7 +2793,7 @@ html:has(.bl-nav--pill) { scroll-padding-top: var(--space-80); }
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: 0 0 0 var(--size-toy-invite-still) color-mix(in oklab, var(--c-action) 30%, transparent);
+  box-shadow: 0 0 0 var(--size-toy-invite-still) color-mix(in oklab, var(--bl-toy-fill, var(--c-action)) 30%, transparent);
   pointer-events: none;
 }
 
@@ -2772,8 +2804,8 @@ html:has(.bl-nav--pill) { scroll-padding-top: var(--space-80); }
   .bl-toy-button--invited::after { animation: bl-toy-invite var(--dur-invite) ease-out infinite; }
 }
 @keyframes bl-toy-invite {
-  0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--c-action) 45%, transparent); }
-  70%, 100% { box-shadow: 0 0 0 var(--size-toy-invite) color-mix(in oklab, var(--c-action) 0%, transparent); }
+  0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--bl-toy-fill, var(--c-action)) 45%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 var(--size-toy-invite) color-mix(in oklab, var(--bl-toy-fill, var(--c-action)) 0%, transparent); }
 }
 }
 

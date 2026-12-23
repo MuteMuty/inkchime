@@ -441,7 +441,7 @@ function showInvite(): void {
   pill.innerHTML = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor" /></svg>';
   pill.append("Someone sent you a song. Press play to hear it.");
   inviteEl.append(pill);
-  playBtn.classList.add("invited");
+  playBtn.classList.add("bl-toy-button--invited");
   playBtn.setAttribute("aria-describedby", "invite");
 }
 
@@ -449,7 +449,7 @@ function showInvite(): void {
 function endInvite(): void {
   if (!invite.end()) return;
   inviteEl.classList.add("gone");
-  playBtn.classList.remove("invited");
+  playBtn.classList.remove("bl-toy-button--invited");
   playBtn.removeAttribute("aria-describedby");
 }
 

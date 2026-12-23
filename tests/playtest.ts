@@ -302,7 +302,8 @@ async function session(browser, name, viewport, colorScheme, phone) {
       seen.push(
         await page.evaluate(() => {
           const el = document.activeElement;
-          const ringEl = el.matches('input[type="radio"]') ? el.nextElementSibling : el;
+          // A colour's ring is on its chip, a slider's around its label and track together.
+          const ringEl = el.matches('input[type="radio"]') ? el.nextElementSibling : el.matches('input[type="range"]') ? el.closest(".slider") : el;
           const cs = getComputedStyle(ringEl);
           const visible = el.matches(":focus-visible") && cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0;
           return `${el.id || "voice"}${visible ? "" : " (no ring)"}`;
@@ -1812,6 +1813,68 @@ async function sliderNames(browser, name, viewport, phone) {
   await context.close();
 }
 
+// Focused by keyboard, each slider's ring is whole and clear of the dock's words and controls (lab#154).
+async function sliderFocus(browser) {
+  const sizes = [
+    ["desktop", { width: 1280, height: 900 }, false],
+    ["phone", { width: 390, height: 844 }, true],
+    ["small-phone", { width: 320, height: 640 }, true],
+    ["landscape-phone", { width: 844, height: 390 }, true],
+  ] as const;
+  for (const [size, viewport, phone] of sizes) {
+    for (const colorScheme of ["light", "dark"] as const) {
+      const name = `slider-focus-${size}-${colorScheme}`;
+      const { page, context, ok } = await openPage(browser, name, phone ? { viewport, colorScheme, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport, colorScheme });
+      if (!ok) {
+        await context.close();
+        continue;
+      }
+      // With the heart in the dock, the sliders are at their narrowest.
+      await page.locator("#like").waitFor({ state: "visible", timeout: 3000 }).catch(() => fail(`${name}: no heart`));
+      await page.locator("#share").focus();
+      for (const id of ["size", "tempo"]) {
+        await page.keyboard.press("Tab");
+        await check(`${name} ${id}`, async () => {
+          const r = await page.evaluate(() => {
+            const el = document.activeElement;
+            const rings = [el, el.closest(".slider")].filter((e) => getComputedStyle(e).outlineStyle !== "none");
+            const cs = getComputedStyle(rings[0] ?? el);
+            const b = (rings[0] ?? el).getBoundingClientRect();
+            const grow = (by) => ({ left: b.left - by, right: b.right + by, top: b.top - by, bottom: b.bottom + by });
+            const inner = grow(parseFloat(cs.outlineOffset));
+            const outer = grow(parseFloat(cs.outlineOffset) + parseFloat(cs.outlineWidth));
+            // The ring itself is what lies between the two: a box is clear of it if it is all inside or all outside.
+            const cut = (t) =>
+              t.left < outer.right && t.right > outer.left && t.top < outer.bottom && t.bottom > outer.top &&
+              !(t.left >= inner.left - 0.5 && t.right <= inner.right + 0.5 && t.top >= inner.top - 0.5 && t.bottom <= inner.bottom + 0.5);
+            const hits = [];
+            const words = document.createTreeWalker(document.querySelector(".dock"), NodeFilter.SHOW_TEXT);
+            while (words.nextNode()) {
+              const range = document.createRange();
+              range.selectNodeContents(words.currentNode);
+              if (words.currentNode.textContent.trim() && [...range.getClientRects()].some((t) => t.width > 1 && cut(t))) hits.push(words.currentNode.textContent.trim());
+            }
+            for (const c of document.querySelectorAll(".dock .chip, .dock button, .dock input[type=range]")) if (cut(c.getBoundingClientRect())) hits.push(c.id || c.className);
+            // The theme's focus colour, as the browser computes it.
+            const probe = document.body.appendChild(document.createElement("i"));
+            probe.style.color = "var(--c-focus)";
+            const focus = getComputedStyle(probe).color;
+            probe.remove();
+            return { id: el.id, rings: rings.length, hits, focus, color: cs.outlineColor, inside: outer.left >= 0 && outer.top >= 0 && outer.right <= innerWidth && outer.bottom <= innerHeight };
+          });
+          assert.equal(r.id, id, "Tab reached another control");
+          assert.equal(r.rings, 1, "the focused slider should have one ring");
+          assert.deepEqual(r.hits, [], "the focus ring cuts into the dock's words or controls");
+          assert.equal(r.color, r.focus, "the ring should be in the theme's focus colour");
+          assert.ok(r.inside, "the focus ring runs off the screen");
+        });
+      }
+      await page.locator(".dock").screenshot({ path: join(out, `${name}.png`) });
+      await context.close();
+    }
+  }
+}
+
 // A phone held sideways: the dock moves beside the canvas, so with or without the heart the page
 // doesn't scroll, every control is on screen and big enough to tap, and the canvas keeps its height.
 async function landscape(browser, name, viewport) {
@@ -2214,6 +2277,7 @@ try {
   await sliderNames(browser, "slider-names-phone", { width: 390, height: 844 }, true);
   await sliderNames(browser, "slider-names-landscape", { width: 844, height: 390 }, true);
   await sliderNames(browser, "slider-names-desktop", { width: 1280, height: 900 }, false);
+  await sliderFocus(browser);
   for (const mode of ["resting", "down", "slow"]) await likesQuiet(browser, mode);
   await footerPrivacy(browser);
   await analyticsFlow(browser);

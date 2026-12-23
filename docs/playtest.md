@@ -16,6 +16,7 @@
 - Held sideways at 844 by 390, 667 by 375 and 568 by 320, every toast sits centred over the canvas and never on the dock.
 - A 1024 by 499 window gets the side dock and a 1024 by 500 one keeps it below.
 - The Brush slider is named by its visible label alone and described by its hint, and the bpm readout is not a live region, so each slider is read once.
+- With Brush or Tempo focused by keyboard, the focus ring is in the theme's focus colour, wholly on screen and clear of every word and control in the dock, in light and dark at 1280 by 900, 390 by 844, 320 by 640 and 844 by 390.
 - With the like API resting (204), down or slow, the heart never shows, drawing and playback don't wait and nothing errors.
 - The page asks nothing but its own origin and the like API, so on localhost the analytics script is never fetched.
 - The footer's Privacy link sits after "BrightLoop Lab", styled like it, on screen and clickable in light and dark at 1280 by 900, 390 by 844, 844 by 390 and 568 by 320.

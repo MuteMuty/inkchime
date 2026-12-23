@@ -876,8 +876,35 @@ async function liveLink(browser, name, viewport, phone) {
   });
   await page.screenshot({ path: join(out, `${name}-reloaded.png`) });
 
+  /**
+   * Make an edit, whose last input event is `event`, and reload at once. The page notes its own
+   * address as that event ends, which is what an instant reload would open, so the verdict doesn't
+   * hang on how quickly this script gets the reload out: a write that comes any later fails here,
+   * and a slow machine only gets a line saying so.
+   */
+  const editThenReload = async (what, event: "pointerup" | "keydown" | "keyup" | "change" | "click", edit) => {
+    await page.evaluate((type) => {
+      window.name = ""; // outlives the reload
+      addEventListener(type, () => (window.name = location.href));
+    }, event);
+    await edit();
+    const t0 = Date.now();
+    const reloaded = page.reload({ waitUntil: "networkidle" });
+    const gap = Date.now() - t0;
+    await reloaded;
+    await page.waitForSelector("#canvas-wrap canvas", { state: "attached", timeout: 8000 });
+    if (gap >= 5) console.log(`${name}: timing: the reload after ${what} went out ${gap} ms late (a busy machine); the edit is judged by the address when it was made`);
+    const atEdit = await page.evaluate(() => {
+      const href = window.name;
+      window.name = "";
+      return href;
+    });
+    assert.ok(atEdit, `${what} ended without a ${event} event, so this check proves nothing`);
+    assert.equal(await hash(), new URL(atEdit).hash, `the address bar took ${what} late, not as it was made`);
+  };
+
   await check(`${name} a reload right after pen-up keeps that stroke`, async () => {
-    // Stall the idle write, so only the pen-up write can save the stroke, then reload within a few ms of pen-up.
+    // Stall the idle write, so only the pen-up write can save the stroke, then reload right after pen-up.
     await page.evaluate(() => {
       window.requestIdleCallback = () => 0;
       window.setTimeout = (() => 0) as unknown as typeof setTimeout;
@@ -889,13 +916,7 @@ async function liveLink(browser, name, viewport, phone) {
     await page.mouse.move(box.x + 0.15 * box.width, py);
     await page.mouse.down();
     for (let i = 1; i <= 8; i++) await page.mouse.move(box.x + (0.15 + 0.04 * i) * box.width, py);
-    await page.mouse.up();
-    const t0 = Date.now();
-    const reloaded = page.reload({ waitUntil: "networkidle" });
-    const gap = Date.now() - t0;
-    await reloaded;
-    await page.waitForSelector("#canvas-wrap canvas", { state: "attached", timeout: 8000 });
-    assert.ok(gap < 5, `reload was sent ${gap} ms after pen-up`);
+    await editThenReload("pen-up", "pointerup", () => page.mouse.up());
     assert.notEqual(await hash(), before, "the address bar did not take the last stroke before the reload");
     assert.equal((await hook.song(page)).strokes.length, want, "the stroke drawn just before the reload was dropped");
     assert.equal(await page.evaluate(() => history.length), historyLength, "the pen-up write added a browser-history entry");
@@ -920,19 +941,12 @@ async function liveLink(browser, name, viewport, phone) {
   const idleWaiting = () => page.evaluate(() => window.__idle.filter(Boolean).length);
   const writes = () => page.evaluate(() => window.__writes);
   /**
-   * Make an edit with the idle write stalled, reload within a few ms of it, and check the
-   * page opens to `want`: a song, or a function that checks the song it opened to.
+   * Make an edit with the idle write stalled, reload right after it, and check the page opens to `want`: a song, or a function that checks the song it opened to.
    */
-  const reloadRightAfter = async (what, edit, want) => {
+  const reloadRightAfter = async (what, event: Parameters<typeof editThenReload>[1], edit, want) => {
     await stallIdle();
     const before = await hash();
-    await edit();
-    const t0 = Date.now();
-    const reloaded = page.reload({ waitUntil: "networkidle" });
-    const gap = Date.now() - t0;
-    await reloaded;
-    await page.waitForSelector("#canvas-wrap canvas", { state: "attached", timeout: 8000 });
-    assert.ok(gap < 5, `reload was sent ${gap} ms after ${what}`);
+    await editThenReload(what, event, edit);
     assert.notEqual(await hash(), before, `the address bar did not take ${what} before the reload`);
     const opened = await hook.song(page);
     if (typeof want === "function") want(opened);
@@ -947,12 +961,12 @@ async function liveLink(browser, name, viewport, phone) {
     let now = await hook.song(page);
     await drawLine(page, 0.4, 0.75, rowCentre(12));
     assert.equal((await hook.song(page)).strokes.length, now.strokes.length + 1);
-    await reloadRightAfter("undo", () => page.keyboard.press("Control+z"), now);
+    await reloadRightAfter("undo", "keydown", () => page.keyboard.press("Control+z"), now);
 
     // A note placed with the keys goes the same way as pen-up.
     now = await hook.song(page);
     await page.focus("#canvas-wrap");
-    await reloadRightAfter("placing a note with Enter", () => page.keyboard.press("Enter"), (opened) => {
+    await reloadRightAfter("placing a note with Enter", "keydown", () => page.keyboard.press("Enter"), (opened) => {
       assert.equal(opened.bpm, now.bpm);
       assert.deepEqual(opened.strokes.slice(0, -1), now.strokes, "a reload right after placing a note changed the strokes before it");
       assert.equal(opened.strokes.length, now.strokes.length + 1, "the note placed just before the reload was dropped");
@@ -985,12 +999,13 @@ async function liveLink(browser, name, viewport, phone) {
     assert.equal(await idleWaiting(), 1, "a tempo drag should queue one write for idle");
     await reloadRightAfter(
       "letting go of the tempo slider",
+      "change",
       () => page.locator("#tempo").evaluate((el) => el.dispatchEvent(new Event("change", { bubbles: true }))),
       { ...now, bpm: 104 },
     );
 
     now = await hook.song(page);
-    await reloadRightAfter("clear", () => page.locator("#clear").click(), { ...now, strokes: [] });
+    await reloadRightAfter("clear", "click", () => page.locator("#clear").click(), { ...now, strokes: [] });
     assert.ok(await page.locator("#hint").isVisible(), "hint after reloading a cleared song");
   });
 
@@ -1007,16 +1022,10 @@ async function liveLink(browser, name, viewport, phone) {
   const writeTimes = () => page.evaluate(() => window.__writeTimes);
   /** The most writes a stretch of `ms` may make: the burst, then one per 350 ms. */
   const budget = (ms) => 5 + Math.ceil(ms / 350) + 1;
-  /** Let go, reload within a few ms, and check the page opens to the tempo on screen at that moment. */
-  const reloadAtOnce = async (what, letGo) => {
+  /** Let go, reload right after, and check the page opens to the tempo on screen at that moment. */
+  const reloadAtOnce = async (what, event: Parameters<typeof editThenReload>[1], letGo) => {
     const want = await hook.song(page);
-    await letGo();
-    const t0 = Date.now();
-    const reloaded = page.reload({ waitUntil: "networkidle" });
-    const gap = Date.now() - t0;
-    await reloaded;
-    await page.waitForSelector("#canvas-wrap canvas", { state: "attached", timeout: 8000 });
-    assert.ok(gap < 5, `reload was sent ${gap} ms after ${what}`);
+    await editThenReload(what, event, letGo);
     const opened = await hook.song(page);
     assert.equal(opened.bpm, want.bpm, `a reload right after ${what} opened ${opened.bpm} bpm, not the ${want.bpm} it was let go at`);
     assert.deepEqual(opened, want, `a reload right after ${what} opened a different song`);
@@ -1061,7 +1070,7 @@ async function liveLink(browser, name, viewport, phone) {
       [0.1, 0.95, 90], // about a second and a half
     ]) {
       const ms = await dragTempo(from, to, frames);
-      await reloadAtOnce(`letting go of a ${ms} ms tempo drag`, () => page.mouse.up());
+      await reloadAtOnce(`letting go of a ${ms} ms tempo drag`, "change", () => page.mouse.up());
     }
   });
 
@@ -1101,13 +1110,13 @@ async function liveLink(browser, name, viewport, phone) {
         late = Date.now() - t0;
       };
       if (what === "drawing a stroke")
-        await reloadRightAfter(`drawing a stroke after a ${ms} ms tempo drag`, timed(draw), (opened) => {
+        await reloadRightAfter(`drawing a stroke after a ${ms} ms tempo drag`, "pointerup", timed(draw), (opened) => {
           assert.equal(opened.bpm, now.bpm, "a reload right after the stroke lost the tempo let go at");
           assert.deepEqual(opened.strokes.slice(0, -1), now.strokes, "a reload right after the stroke changed the strokes before it");
           assert.equal(opened.strokes.length, now.strokes.length + 1, "the stroke drawn just after the drag was dropped");
         });
       else
-        await reloadRightAfter(`${what} after a ${ms} ms tempo drag`, timed(() => page.locator(`#${what}`).click()), {
+        await reloadRightAfter(`${what} after a ${ms} ms tempo drag`, "click", timed(() => page.locator(`#${what}`).click()), {
           ...now,
           strokes: what === "undo" ? now.strokes.slice(0, -1) : [],
         });
@@ -1135,7 +1144,7 @@ async function liveLink(browser, name, viewport, phone) {
       console.log(`${name}: ${during.length} address-bar writes while holding ${key} for ${ms} ms`);
       assert.ok(during.length >= 5, `holding ${key} should spend the write budget (${during.length} writes), or this check proves nothing`);
       assert.ok(during.length <= budget(ms), `${during.length} writes while holding ${key} for ${ms} ms: more than the budget allows`);
-      await reloadAtOnce(`letting go of ${key}`, () => page.keyboard.up(key));
+      await reloadAtOnce(`letting go of ${key}`, "keyup", () => page.keyboard.up(key));
     }
   });
 
@@ -1163,13 +1172,14 @@ async function liveLink(browser, name, viewport, phone) {
       console.log(`${name}: ${during.length} address-bar writes during 12 quick tempo taps, then ${what}`);
       assert.ok(during.length >= 8, `the taps should spend the write budget (${during.length} writes), or this check proves nothing`);
       if (what === "drawing a stroke")
-        await reloadRightAfter("drawing a stroke after 12 quick tempo taps", () => drawLine(page, 0.3, 0.6, rowCentre(4)), (opened) => {
+        await reloadRightAfter("drawing a stroke after 12 quick tempo taps", "pointerup", () => drawLine(page, 0.3, 0.6, rowCentre(4)), (opened) => {
           assert.equal(opened.bpm, now.bpm, "a reload right after the stroke lost the tempo tapped to");
           assert.equal(opened.strokes.length, now.strokes.length + 1, "the stroke drawn just after the taps was dropped");
         });
       else
         await reloadRightAfter(
           `${what} after 12 quick tempo taps`,
+          what === "undo" ? "keydown" : "click",
           () => (what === "undo" ? page.keyboard.press("Control+z") : page.locator("#clear").click()),
           { ...now, strokes: what === "undo" ? now.strokes.slice(0, -1) : [] },
         );
@@ -1893,8 +1903,8 @@ async function sliderFocus(browser) {
           assert.equal(r.color, r.focus, "the ring should be in the theme's focus colour");
           assert.ok(r.inside, "the focus ring runs off the screen");
         });
+        await page.locator(".dock").screenshot({ path: join(out, `${name}-${id}.png`) });
       }
-      await page.locator(".dock").screenshot({ path: join(out, `${name}.png`) });
       await context.close();
     }
   }

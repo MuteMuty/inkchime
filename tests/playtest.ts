@@ -1690,6 +1690,30 @@ async function likesLayout(browser, name, viewport, phone, total = 12) {
       });
       seen.heart = await heart(page);
       await noHorizontalOverflow(page, name, "with the heart");
+      await check(`${name} the tempo readout stays on one line`, async () => {
+        const at = [];
+        for (const bpm of [60, 99, 100, 120]) {
+          await setTempo(page, bpm);
+          at.push(
+            await page.evaluate(() => {
+              const range = document.createRange();
+              const rects = (el) => (range.selectNodeContents(el), [...range.getClientRects()]);
+              const [word] = rects(document.querySelector('label[for="tempo"] .slider-name').firstChild);
+              const readout = rects(document.querySelector("#bpm-out"));
+              return { lines: readout.length, gap: readout[0].left - word.right, over: readout[0].right - document.querySelector("#tempo").getBoundingClientRect().right, dock: document.querySelector(".dock").getBoundingClientRect().height, canvas: document.querySelector("#canvas-wrap").getBoundingClientRect().height };
+            }),
+          );
+        }
+        for (const m of at) {
+          assert.equal(m.lines, 1, "the tempo readout wraps");
+          assert.ok(m.gap >= 5, `the readout is only ${m.gap.toFixed(1)}px from "Tempo"`);
+          assert.ok(m.over <= 0.5, `the readout runs ${m.over.toFixed(1)}px past the slider`);
+          assert.deepEqual([m.dock, m.canvas], [at[0].dock, at[0].canvas], "the tempo changes the height of the dock or the canvas");
+        }
+        console.log(`${name}: readout ${at.at(-1).gap.toFixed(1)}px from "Tempo" at 120 bpm, dock ${at.at(-1).dock}px at every tempo`);
+        await page.locator(".dock").screenshot({ path: join(out, `${name}-dock-120bpm.png`) });
+        await setTempo(page, 90);
+      });
     }
     await page.locator(".dock").screenshot({ path: join(out, `${name}-dock-${mode === "ok" ? "heart" : "no-heart"}.png`) });
     await page.screenshot({ path: join(out, `${name}-${mode === "ok" ? "heart" : "no-heart"}.png`) });
@@ -1831,6 +1855,7 @@ async function sliderFocus(browser) {
       }
       // With the heart in the dock, the sliders are at their narrowest.
       await page.locator("#like").waitFor({ state: "visible", timeout: 3000 }).catch(() => fail(`${name}: no heart`));
+      await setTempo(page, 120); // the widest readout
       await page.locator("#share").focus();
       for (const id of ["size", "tempo"]) {
         await page.keyboard.press("Tab");

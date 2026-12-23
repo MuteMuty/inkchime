@@ -70,7 +70,7 @@ body {
 /* ---- header ---- */
 
 /* The shared nav (bl-nav) in Inkchime's own look: in the page's flow, the name and its tagline side by
-   side, and the links to the Lab and the source at the far end where they show (from 761px). */
+   side, and the links at the far end: the Lab at every size (bl-nav__back), the source from 761px. */
 .top {
   justify-content: flex-start;
   display: flex;
@@ -90,7 +90,11 @@ body {
 .mark { width: 1.6rem; height: 1.6rem; color: var(--accent); transition: color 0.25s; }
 .brand .bl-nav__mark { gap: inherit; color: inherit; font: inherit; letter-spacing: inherit; text-decoration: none; }
 .tagline { margin: 0; color: var(--ink-dim); font-size: 0.9rem; }
-.top .bl-nav__links { margin-left: auto; align-self: center; }
+.top .bl-nav__links { margin-left: auto; align-self: center; white-space: nowrap; }
+/* A finger's worth of room (44px) around the link's words, without a taller header and never over the
+   canvas, where it would take the start of a stroke. */
+.top .bl-nav__back a { position: relative; }
+.top .bl-nav__back a::after { content: ""; position: absolute; inset: -15px calc(var(--space-sm) * -1) -12px; }
 
 /* ---- the canvas ---- */
 
@@ -453,6 +457,7 @@ input[type="range"]::-moz-range-thumb {
     padding-right: env(safe-area-inset-right);
   }
   .top { grid-area: top; padding: 0.4rem 0.9rem 0.3rem; padding-top: max(0.4rem, env(safe-area-inset-top)); }
+  .top .bl-nav__back a::after { top: -10px; bottom: -8px; }
   .brand { font-size: 1.3rem; }
   .mark { width: 1.4rem; height: 1.4rem; }
   .stage { grid-area: stage; min-height: 200px; padding: 0 0 0 8px; }
@@ -485,6 +490,11 @@ input[type="range"]::-moz-range-thumb {
     left: calc(env(safe-area-inset-left) + 16px);
     right: calc(env(safe-area-inset-right) + var(--dock-w) + 26px);
   }
+}
+
+/* Beside the dock's column the name, the tagline and the links don't fit on one line: the tagline goes. */
+@media (orientation: landscape) and (max-height: 499.98px) and (max-width: 800px) {
+  .tagline { display: none; }
 }
 
 /* The narrowest phones held sideways (568 by 320): the footer column is about 310px wide, so the
